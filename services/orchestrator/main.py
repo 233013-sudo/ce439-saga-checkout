@@ -9,9 +9,16 @@ import asyncpg
 import httpx
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
 from pydantic import BaseModel, Field
 
 from services.common.db import create_db_pool
+from services.common.telemetry import (
+    SAGA_OUTCOMES,
+    extract_trace_context,
+    inject_trace_context,
+    setup_observability,
+)
 
 INVENTORY_URL = os.environ["INVENTORY_URL"]
 PAYMENT_URL = os.environ["PAYMENT_URL"]
@@ -208,6 +215,8 @@ async def recover_on_startup(pool: asyncpg.Pool) -> int:
 
 
 def _notify_waiter(app: FastAPI, saga_id: str, order_dict: dict[str, Any]) -> None:
+    if order_dict.get("status"):
+        SAGA_OUTCOMES.labels(status=order_dict["status"]).inc()
     fut = app.state.waiters.get(saga_id)
     if fut and not fut.done():
         fut.set_result(order_dict)
@@ -233,8 +242,25 @@ async def _process_outbox_row(app: FastAPI, row: asyncpg.Record) -> None:
     attempts = row["attempts"]
     payload = _parse_json(row["payload"])
     pool: asyncpg.Pool = app.state.pool
-    client: httpx.AsyncClient = app.state.http
+    tracer = trace.get_tracer("saga.orchestrator")
+    parent_ctx = extract_trace_context(payload.get("_trace"))
 
+    with tracer.start_as_current_span(f"outbox.{command}", context=parent_ctx) as span:
+        span.set_attribute("saga.id", saga_id)
+        span.set_attribute("saga.command", command)
+        await _execute_outbox_command(app, outbox_id, saga_id, command, attempts, payload)
+
+
+async def _execute_outbox_command(
+    app: FastAPI,
+    outbox_id: int,
+    saga_id: str,
+    command: str,
+    attempts: int,
+    payload: dict[str, Any],
+) -> None:
+    pool: asyncpg.Pool = app.state.pool
+    client: httpx.AsyncClient = app.state.http
     async with pool.acquire() as conn:
         try:
             if command == "RESERVE_INVENTORY":
@@ -570,7 +596,7 @@ async def _outbox_loop(app: FastAPI) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pool = await create_db_pool()
-    app.state.http = httpx.AsyncClient(timeout=2.0)
+    app.state.http = httpx.AsyncClient(timeout=3.0)
     app.state.waiters = {}
     app.state.outbox_wakeup = asyncio.Event()
     app.state.stop_event = asyncio.Event()
@@ -591,6 +617,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Order Saga Orchestrator", lifespan=lifespan)
+logger = setup_observability(app, "orchestrator")
 
 
 class CheckoutRequest(BaseModel):
@@ -679,6 +706,7 @@ async def checkout(
                     "sku": req.sku,
                     "qty": req.qty,
                     "amount": req.amount,
+                    "_trace": inject_trace_context(),
                 }
                 if ALLOW_DEBUG_FAULTS:
                     if x_force_payment_fault:

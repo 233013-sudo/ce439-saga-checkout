@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from services.common.db import create_db_pool
 from services.common.idempotency import run_idempotent
+from services.common.telemetry import setup_observability
 
 INIT_SQL = """
 CREATE TABLE IF NOT EXISTS shipments (
@@ -36,6 +37,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Shipping Service", lifespan=lifespan)
+logger = setup_observability(app, "shipping")
 
 
 class ScheduleRequest(BaseModel):

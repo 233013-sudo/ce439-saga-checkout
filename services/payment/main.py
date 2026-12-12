@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from services.common.db import create_db_pool
 from services.common.idempotency import run_idempotent
+from services.common.telemetry import setup_observability
 
 PAYMENT_TIMEOUT_RATE = float(os.environ.get("PAYMENT_TIMEOUT_RATE", "0.03"))
 
@@ -42,6 +43,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Payment Service", lifespan=lifespan)
+logger = setup_observability(app, "payment")
 
 
 class ChargeRequest(BaseModel):

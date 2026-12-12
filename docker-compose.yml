@@ -1,11 +1,15 @@
 services:
-  # --- 4 Isolated PostgreSQL Databases (DB-per-service) ---
+  # ==========================================================
+  # Simulated AZ-1 (172.28.1.0/24): orchestrator, inventory
+  # ==========================================================
   orders-db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: orders_db
+    networks:
+      - az1_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d orders_db"]
       interval: 3s
@@ -18,18 +22,73 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: inventory_db
+    networks:
+      - az1_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d inventory_db"]
       interval: 3s
       timeout: 3s
       retries: 10
 
+  inventory:
+    build: .
+    command: uvicorn services.inventory.main:app --host 0.0.0.0 --port 8000
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DATABASE_URL: postgresql://app:app@inventory-db:5432/inventory_db
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    ports:
+      - "8001:8000"
+    networks:
+      az1_net:
+        ipv4_address: 172.28.1.12
+      obs_net:
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+
+  orchestrator:
+    build: .
+    command: uvicorn services.orchestrator.main:app --host 0.0.0.0 --port 8000
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DATABASE_URL: postgresql://app:app@orders-db:5432/orders_db
+      INVENTORY_URL: http://172.28.1.12:8000
+      PAYMENT_URL: http://172.28.10.12:8000
+      SHIPPING_URL: http://172.28.10.13:8000
+      ALLOW_DEBUG_FAULTS: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    ports:
+      - "8000:8000"
+    networks:
+      az1_net:
+        ipv4_address: 172.28.1.11
+      backbone_net:
+        ipv4_address: 172.28.10.11
+      obs_net:
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      inventory:
+        condition: service_started
+      payment:
+        condition: service_started
+      shipping:
+        condition: service_started
+
+  # ==========================================================
+  # Simulated AZ-2 (172.28.2.0/24): payment, shipping
+  # ==========================================================
   payments-db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: payments_db
+    networks:
+      - az2_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d payments_db"]
       interval: 3s
@@ -42,32 +101,31 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
       POSTGRES_DB: shipping_db
+    networks:
+      - az2_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d shipping_db"]
       interval: 3s
       timeout: 3s
       retries: 10
 
-  # --- 4 Python Microservices ---
-  inventory:
-    build: .
-    command: uvicorn services.inventory.main:app --host 0.0.0.0 --port 8000
-    environment:
-      DATABASE_URL: postgresql://app:app@inventory-db:5432/inventory_db
-    ports:
-      - "8001:8000"
-    depends_on:
-      inventory-db:
-        condition: service_healthy
-
   payment:
     build: .
     command: uvicorn services.payment.main:app --host 0.0.0.0 --port 8000
+    cap_add:
+      - NET_ADMIN
     environment:
       DATABASE_URL: postgresql://app:app@payments-db:5432/payments_db
       PAYMENT_TIMEOUT_RATE: "0.03"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8002:8000"
+    networks:
+      az2_net:
+        ipv4_address: 172.28.2.12
+      backbone_net:
+        ipv4_address: 172.28.10.12
+      obs_net:
     depends_on:
       payments-db:
         condition: service_healthy
@@ -75,31 +133,63 @@ services:
   shipping:
     build: .
     command: uvicorn services.shipping.main:app --host 0.0.0.0 --port 8000
+    cap_add:
+      - NET_ADMIN
     environment:
       DATABASE_URL: postgresql://app:app@shipping-db:5432/shipping_db
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8003:8000"
+    networks:
+      az2_net:
+        ipv4_address: 172.28.2.13
+      backbone_net:
+        ipv4_address: 172.28.10.13
+      obs_net:
     depends_on:
       shipping-db:
         condition: service_healthy
 
-  orchestrator:
-    build: .
-    command: uvicorn services.orchestrator.main:app --host 0.0.0.0 --port 8000
+  # ==========================================================
+  # Observability Plane: Jaeger + Prometheus
+  # ==========================================================
+  jaeger:
+    image: jaegertracing/all-in-one:1.63.0
     environment:
-      DATABASE_URL: postgresql://app:app@orders-db:5432/orders_db
-      INVENTORY_URL: http://inventory:8000
-      PAYMENT_URL: http://payment:8000
-      SHIPPING_URL: http://shipping:8000
-      ALLOW_DEBUG_FAULTS: "true"
+      COLLECTOR_OTLP_ENABLED: "true"
     ports:
-      - "8000:8000"
-    depends_on:
-      orders-db:
-        condition: service_healthy
-      inventory:
-        condition: service_started
-      payment:
-        condition: service_started
-      shipping:
-        condition: service_started
+      - "16686:16686"
+      - "4318:4318"
+    networks:
+      - obs_net
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - obs_net
+
+networks:
+  az1_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.1.0/24
+  az2_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.2.0/24
+  backbone_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+  obs_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.20.0/24

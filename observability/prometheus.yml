@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: "saga-services"
+    static_configs:
+      - targets:
+          - "orchestrator:8000"
+          - "inventory:8000"
+          - "payment:8000"
+          - "shipping:8000"
