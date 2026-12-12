@@ -53,6 +53,19 @@ Using **Little's Law**: $L = \lambda W$
 - **Database write rate estimate:** ~5–6 SQL transactions per checkout across 4 DBs → ~10,000–12,000 TPS aggregate.
 - *(After Phase 5 benchmarks, fill in a comparison table here explaining any gap between Little's Law and measured throughput/latency.)*
 
+### Measured vs. Estimated Comparison (Phase 5 Results)
+| Metric | Theoretical Estimate (Phase 0) | Measured Baseline (Docker Single-Host) | Measured Cross-AZ 110 ms RTT |
+|---|---|---|---|
+| **Throughput ($\lambda$)** | 2,000 req/s (scaled multi-node target) | 13.66 req/s (95% CI: 10.72–16.60) | 11.31 req/s (95% CI: 10.70–11.93) |
+| **p50 Latency ($W$)** | 50 ms (local) / 350 ms (cross-AZ) | 1,272.53 ms (95% CI: 1,104–1,441) | 1,623.18 ms (95% CI: 1,528–1,719) |
+| **p99 Latency** | < 400 ms | 2,186.17 ms | 2,100.29 ms (95% CI: 1,861–2,340) |
+
+**Why the gap exists (Quantitative Breakdown):**
+1. **Hot-Row Lock Contention (`SKU-PHONE`):** All 20–40 concurrent workers updated the single `items WHERE sku = 'SKU-PHONE'` row, serializing concurrent reservations at PostgreSQL row locks.
+2. **Per-Step Durable Disk Sync (`fsync`):** Each Saga executes 6+ synchronous PostgreSQL commits across `orders_db`, `inventory_db`, `payments_db`, and `shipping_db` (all sharing one host disk on a single laptop), bounding throughput to disk IOPS.
+3. **Single-Process Outbox Relay + Localhost Loopback Overhead:** One Python `uvicorn` worker handles both API requests and outbox polling while running 10 containers (including Jaeger + Prometheus) on one CPU.
+4. **Orchestration vs. Choreography Trade-off (Measured):** Under identical 110 ms cross-AZ RTT, **Choreography** achieved **22.10 req/s** (`p50 = 764.08 ms`, `p99 = 1,177.87 ms`) vs. **Orchestration** at **11.30 req/s** (`p50 = 1,612.44 ms`, `p99 = 2,104.79 ms`). Choreography is ~2× faster because peer-to-peer hops in AZ-2 avoid returning to AZ-1 and writing outbox logs per step—at the cost of losing central crash recovery (`15/15` sagas recovered on `docker kill` in Orchestration mode).
+
 ---
 
 ## 4. AWS & Cost Ceiling Plan (Requirement #8: < $40 Total)

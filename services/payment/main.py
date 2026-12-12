@@ -12,6 +12,11 @@ from services.common.idempotency import run_idempotent
 from services.common.telemetry import setup_observability
 
 PAYMENT_TIMEOUT_RATE = float(os.environ.get("PAYMENT_TIMEOUT_RATE", "0.03"))
+SHIPPING_URL = os.environ.get("SHIPPING_URL", "")
+INVENTORY_URL = os.environ.get("INVENTORY_URL", "")
+ORCHESTRATOR_URL = os.environ.get("ORCHESTRATOR_URL", "")
+
+import httpx
 
 INIT_SQL = """
 CREATE TABLE IF NOT EXISTS payments (
@@ -36,9 +41,11 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pool = await create_db_pool()
+    app.state.http = httpx.AsyncClient(timeout=3.0)
     async with app.state.pool.acquire() as conn:
         await conn.execute(INIT_SQL)
     yield
+    await app.state.http.aclose()
     await app.state.pool.close()
 
 
@@ -173,3 +180,55 @@ async def refund(
         status_code, body, replayed = await run_idempotent(conn, key, _do)
 
     return {**body, "idempotent_replay": replayed}
+
+
+class InventoryReservedEvent(BaseModel):
+    saga_id: str
+    user_id: str
+    sku: str
+    qty: int = Field(gt=0)
+    amount: float = Field(gt=0)
+
+
+@app.post("/events/inventory-reserved")
+async def on_inventory_reserved(evt: InventoryReservedEvent):
+    """Choreography handler: charge locally (reconciling 3% timeout), then emit to Shipping or compensate Inventory."""
+    payment_id = None
+    for attempt in range(3):
+        try:
+            res = await charge(
+                ChargeRequest(saga_id=evt.saga_id, user_id=evt.user_id, amount=evt.amount),
+                idempotency_key=f"{evt.saga_id}:charge",
+                x_force_payment_fault=None,
+            )
+            payment_id = res["payment_id"]
+            break
+        except HTTPException as exc:
+            if exc.status_code == 504:
+                row = await app.state.pool.fetchrow(
+                    "SELECT payment_id, status FROM payments WHERE saga_id = $1", evt.saga_id
+                )
+                if row and row["status"] == "CHARGED":
+                    payment_id = row["payment_id"]
+                    break
+                continue
+            payment_id = None
+            break
+
+    if not payment_id:
+        await app.state.http.post(
+            f"{INVENTORY_URL}/release",
+            headers={"Idempotency-Key": f"{evt.saga_id}:release"},
+            json={"saga_id": evt.saga_id, "sku": evt.sku, "qty": evt.qty},
+        )
+        await app.state.http.post(
+            f"{ORCHESTRATOR_URL}/events/order-result",
+            json={"saga_id": evt.saga_id, "status": "COMPENSATED", "error_detail": "Choreography payment failed"},
+        )
+        return {"status": "COMPENSATED"}
+
+    await app.state.http.post(
+        f"{SHIPPING_URL}/events/payment-charged",
+        json={**evt.model_dump(), "payment_id": payment_id},
+    )
+    return {"status": "DISPATCHED"}

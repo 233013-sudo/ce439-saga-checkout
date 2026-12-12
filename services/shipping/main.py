@@ -1,12 +1,18 @@
+import os
 import uuid
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from services.common.db import create_db_pool
 from services.common.idempotency import run_idempotent
 from services.common.telemetry import setup_observability
+
+INVENTORY_URL = os.environ.get("INVENTORY_URL", "")
+PAYMENT_URL = os.environ.get("PAYMENT_URL", "")
+ORCHESTRATOR_URL = os.environ.get("ORCHESTRATOR_URL", "")
 
 INIT_SQL = """
 CREATE TABLE IF NOT EXISTS shipments (
@@ -30,9 +36,11 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pool = await create_db_pool()
+    app.state.http = httpx.AsyncClient(timeout=3.0)
     async with app.state.pool.acquire() as conn:
         await conn.execute(INIT_SQL)
     yield
+    await app.state.http.aclose()
     await app.state.pool.close()
 
 
@@ -143,3 +151,59 @@ async def cancel_shipment(
         status_code, body, replayed = await run_idempotent(conn, key, _do)
 
     return {**body, "idempotent_replay": replayed}
+
+
+class PaymentChargedEvent(BaseModel):
+    saga_id: str
+    user_id: str
+    sku: str
+    qty: int = Field(gt=0)
+    amount: float = Field(gt=0)
+    payment_id: str
+
+
+@app.post("/events/payment-charged")
+async def on_payment_charged(evt: PaymentChargedEvent):
+    """Choreography handler: schedule shipment, confirm inventory, and notify Order service."""
+    try:
+        ship_res = await schedule_shipment(
+            ScheduleRequest(saga_id=evt.saga_id, sku=evt.sku, qty=evt.qty),
+            idempotency_key=f"{evt.saga_id}:schedule",
+            x_force_shipping_fault=None,
+        )
+        await app.state.http.post(
+            f"{INVENTORY_URL}/confirm",
+            headers={"Idempotency-Key": f"{evt.saga_id}:confirm"},
+            json={"saga_id": evt.saga_id},
+        )
+        await app.state.http.post(
+            f"{ORCHESTRATOR_URL}/events/order-result",
+            json={
+                "saga_id": evt.saga_id,
+                "status": "COMPLETED",
+                "payment_id": evt.payment_id,
+                "shipment_id": ship_res["shipment_id"],
+            },
+        )
+        return {"status": "COMPLETED"}
+    except HTTPException as exc:
+        await app.state.http.post(
+            f"{PAYMENT_URL}/refund",
+            headers={"Idempotency-Key": f"{evt.saga_id}:refund"},
+            json={"saga_id": evt.saga_id, "payment_id": evt.payment_id},
+        )
+        await app.state.http.post(
+            f"{INVENTORY_URL}/release",
+            headers={"Idempotency-Key": f"{evt.saga_id}:release"},
+            json={"saga_id": evt.saga_id, "sku": evt.sku, "qty": evt.qty},
+        )
+        await app.state.http.post(
+            f"{ORCHESTRATOR_URL}/events/order-result",
+            json={
+                "saga_id": evt.saga_id,
+                "status": "COMPENSATED",
+                "payment_id": evt.payment_id,
+                "error_detail": exc.detail,
+            },
+        )
+        return {"status": "COMPENSATED"}

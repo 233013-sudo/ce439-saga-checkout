@@ -37,12 +37,16 @@ services:
       - NET_ADMIN
     environment:
       DATABASE_URL: postgresql://app:app@inventory-db:5432/inventory_db
+      PAYMENT_URL: http://172.28.10.12:8000
+      ORCHESTRATOR_URL: http://172.28.1.11:8000
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8001:8000"
     networks:
       az1_net:
         ipv4_address: 172.28.1.12
+      backbone_net:
+        ipv4_address: 172.28.10.14
       obs_net:
     depends_on:
       inventory-db:
@@ -117,6 +121,9 @@ services:
     environment:
       DATABASE_URL: postgresql://app:app@payments-db:5432/payments_db
       PAYMENT_TIMEOUT_RATE: "0.03"
+      SHIPPING_URL: http://172.28.2.13:8000
+      INVENTORY_URL: http://172.28.10.14:8000
+      ORCHESTRATOR_URL: http://172.28.10.11:8000
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8002:8000"
@@ -137,6 +144,9 @@ services:
       - NET_ADMIN
     environment:
       DATABASE_URL: postgresql://app:app@shipping-db:5432/shipping_db
+      INVENTORY_URL: http://172.28.10.14:8000
+      PAYMENT_URL: http://172.28.2.12:8000
+      ORCHESTRATOR_URL: http://172.28.10.11:8000
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8003:8000"

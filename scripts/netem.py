@@ -5,6 +5,7 @@ import sys
 
 CONTAINERS = [
     "saga-checkout-cep-orchestrator-1",
+    "saga-checkout-cep-inventory-1",
     "saga-checkout-cep-payment-1",
     "saga-checkout-cep-shipping-1",
 ]

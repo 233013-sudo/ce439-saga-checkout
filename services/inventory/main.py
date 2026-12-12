@@ -1,11 +1,16 @@
+import os
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from services.common.db import create_db_pool
 from services.common.idempotency import run_idempotent
 from services.common.telemetry import setup_observability
+
+PAYMENT_URL = os.environ.get("PAYMENT_URL", "")
+ORCHESTRATOR_URL = os.environ.get("ORCHESTRATOR_URL", "")
 
 INIT_SQL = """
 CREATE TABLE IF NOT EXISTS items (
@@ -44,9 +49,11 @@ ON CONFLICT (sku) DO NOTHING;
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pool = await create_db_pool()
+    app.state.http = httpx.AsyncClient(timeout=3.0)
     async with app.state.pool.acquire() as conn:
         await conn.execute(INIT_SQL)
     yield
+    await app.state.http.aclose()
     await app.state.pool.close()
 
 
@@ -220,3 +227,47 @@ async def release_stock(
         status_code, body, replayed = await run_idempotent(conn, key, _do)
 
     return {**body, "idempotent_replay": replayed}
+
+
+class RestockRequest(BaseModel):
+    sku: str
+    qty: int = Field(gt=0)
+
+
+class OrderCreatedEvent(BaseModel):
+    saga_id: str
+    user_id: str
+    sku: str
+    qty: int = Field(gt=0)
+    amount: float = Field(gt=0)
+
+
+@app.post("/admin/restock")
+async def restock(req: RestockRequest):
+    row = await app.state.pool.fetchrow(
+        "UPDATE items SET available_qty = available_qty + $2 WHERE sku = $1 RETURNING sku, available_qty, reserved_qty",
+        req.sku,
+        req.qty,
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="SKU not found")
+    return dict(row)
+
+
+@app.post("/events/order-created")
+async def on_order_created(evt: OrderCreatedEvent):
+    """Choreography handler: reserve stock then emit InventoryReserved to Payment."""
+    try:
+        await reserve_stock(StockRequest(saga_id=evt.saga_id, sku=evt.sku, qty=evt.qty), idempotency_key=f"{evt.saga_id}:reserve")
+    except HTTPException as exc:
+        await app.state.http.post(
+            f"{ORCHESTRATOR_URL}/events/order-result",
+            json={"saga_id": evt.saga_id, "status": "FAILED", "error_detail": exc.detail},
+        )
+        return {"status": "FAILED"}
+
+    await app.state.http.post(
+        f"{PAYMENT_URL}/events/inventory-reserved",
+        json=evt.model_dump(),
+    )
+    return {"status": "DISPATCHED"}

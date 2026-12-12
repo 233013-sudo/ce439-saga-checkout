@@ -770,3 +770,115 @@ async def checkout(
         status_code = 409 if order["status"] == "FAILED" else 502
         return JSONResponse(status_code=status_code, content=result)
     return JSONResponse(status_code=202, content=result)
+
+
+class OrderResultEvent(BaseModel):
+    saga_id: str
+    status: str
+    payment_id: str | None = None
+    shipment_id: str | None = None
+    error_detail: str | None = None
+
+
+@app.post("/events/order-result")
+async def on_order_result(evt: OrderResultEvent):
+    """Choreography completion callback from peer services."""
+    async with app.state.pool.acquire() as conn:
+        await conn.execute(
+            """
+            UPDATE orders
+            SET status = $2,
+                payment_id = COALESCE($3, payment_id),
+                shipment_id = COALESCE($4, shipment_id),
+                error_detail = COALESCE($5, error_detail),
+                updated_at = now()
+            WHERE saga_id = $1
+            """,
+            evt.saga_id,
+            evt.status,
+            evt.payment_id,
+            evt.shipment_id,
+            evt.error_detail,
+        )
+        order = await _fetch_order_dict(conn, evt.saga_id)
+    if order:
+        _notify_waiter(app, evt.saga_id, order)
+    return {"ok": True}
+
+
+@app.post("/choreography/checkout")
+async def choreography_checkout(
+    req: CheckoutRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    """Event-driven Choreography mode across the same 4 services for Topic 1 comparison."""
+    idem_key = idempotency_key or req.idempotency_key or f"choreo-{uuid.uuid4().hex}"
+    pool: asyncpg.Pool = app.state.pool
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", idem_key)
+            existing = await conn.fetchrow(
+                """
+                SELECT saga_id, idempotency_key, user_id, sku, qty, amount::float AS amount,
+                       status, payment_id, shipment_id, error_detail
+                FROM orders WHERE idempotency_key = $1
+                """,
+                idem_key,
+            )
+            if existing:
+                order = dict(existing)
+                saga_id = order["saga_id"]
+                replayed = True
+            else:
+                saga_id = f"choreo-{uuid.uuid4().hex[:12]}"
+                await conn.execute(
+                    """
+                    INSERT INTO orders (saga_id, idempotency_key, user_id, sku, qty, amount, status)
+                    VALUES ($1, $2, $3, $4, $5, $6, 'CHOREO_STARTED')
+                    """,
+                    saga_id,
+                    idem_key,
+                    req.user_id,
+                    req.sku,
+                    req.qty,
+                    req.amount,
+                )
+                order = {"saga_id": saga_id, "status": "CHOREO_STARTED"}
+                replayed = False
+
+    if order["status"] not in TERMINAL_STATES:
+        fut = app.state.waiters.get(saga_id)
+        if fut is None or fut.done():
+            fut = asyncio.get_running_loop().create_future()
+            app.state.waiters[saga_id] = fut
+
+        if not replayed:
+            asyncio.create_task(
+                app.state.http.post(
+                    f"{INVENTORY_URL}/events/order-created",
+                    json={
+                        "saga_id": saga_id,
+                        "user_id": req.user_id,
+                        "sku": req.sku,
+                        "qty": req.qty,
+                        "amount": req.amount,
+                    },
+                )
+            )
+        try:
+            order = await asyncio.wait_for(asyncio.shield(fut), timeout=10.0)
+        except asyncio.TimeoutError:
+            async with pool.acquire() as conn:
+                order = await _fetch_order_dict(conn, saga_id)
+        finally:
+            if app.state.waiters.get(saga_id) is fut and fut.done():
+                app.state.waiters.pop(saga_id, None)
+
+    result = {**order, "idempotent_replay": replayed, "mode": "choreography"}
+    if order["status"] == "COMPLETED":
+        return result
+    if order["status"] in ("COMPENSATED", "FAILED"):
+        status_code = 409 if order["status"] == "FAILED" else 502
+        return JSONResponse(status_code=status_code, content=result)
+    return JSONResponse(status_code=202, content=result)
