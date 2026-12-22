@@ -235,7 +235,7 @@ def build_html() -> str:
 <style>
   @page {{
     size: letter;
-    margin: 0.85in 0.72in 0.88in 0.72in;
+    margin: 0.80in 0.70in 0.82in 0.70in;
     @bottom-center {{
       content: counter(page);
       font-family: "Times New Roman", Georgia, serif;
