@@ -1,4 +1,4 @@
-"""Generate the IEEE-format 12-20 page CE-439 CEP Final Report (HTML + PDF)."""
+"""Generate the plain-IEEE 12-20 page CE-439 CEP Final Report (HTML + PDF)."""
 
 from __future__ import annotations
 
@@ -43,21 +43,20 @@ def build_campaign_svg(rows: list[dict[str, str]]) -> str:
         "cmp_choreography_cross_az": "Cmp: Choreography",
     }
     max_p99 = 6000.0
-    chart_h = 340
-    bar_y0 = 28
-    row_h = 32
-    left_w = 150
+    chart_h = 325
+    bar_y0 = 26
+    row_h = 30
+    left_w = 148
     bar_max_w = 320
 
     parts = [
         f'<svg viewBox="0 0 560 {chart_h}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Times New Roman,serif;">',
-        '<rect x="0" y="0" width="560" height="340" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>',
-        '<text x="280" y="18" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">Measured p50 vs. p99 Latency Across All Fault Scenarios (n = 5 runs each)</text>',
+        '<text x="280" y="16" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#000000">Measured p50 and p99 Latency Across All Scenarios (n = 5 runs each)</text>',
     ]
     for tick in (0, 1500, 3000, 4500, 6000):
         x = left_w + (tick / max_p99) * bar_max_w
-        parts.append(f'<line x1="{x:.1f}" y1="{bar_y0}" x2="{x:.1f}" y2="{bar_y0 + len(rows)*row_h}" stroke="#e2e8f0" stroke-width="1"/>')
-        parts.append(f'<text x="{x:.1f}" y="{bar_y0 + len(rows)*row_h + 13}" text-anchor="middle" font-size="9" fill="#475569">{tick} ms</text>')
+        parts.append(f'<line x1="{x:.1f}" y1="{bar_y0}" x2="{x:.1f}" y2="{bar_y0 + len(rows)*row_h}" stroke="#cccccc" stroke-width="0.8"/>')
+        parts.append(f'<text x="{x:.1f}" y="{bar_y0 + len(rows)*row_h + 13}" text-anchor="middle" font-size="8.5" fill="#000000">{tick} ms</text>')
 
     for idx, r in enumerate(rows):
         y = bar_y0 + idx * row_h + 4
@@ -67,144 +66,134 @@ def build_campaign_svg(rows: list[dict[str, str]]) -> str:
         w50 = max(2.0, min(bar_max_w, (p50 / max_p99) * bar_max_w))
         w99 = max(2.0, min(bar_max_w, (p99 / max_p99) * bar_max_w))
         name = labels.get(r["scenario"], r["scenario"])
-        parts.append(f'<text x="{left_w - 6}" y="{y + 15}" text-anchor="end" font-size="9.5" fill="#1e293b">{name}</text>')
-        parts.append(f'<rect x="{left_w}" y="{y + 1}" width="{w50:.1f}" height="9" fill="#0284c7" rx="1"/>')
-        parts.append(f'<rect x="{left_w}" y="{y + 12}" width="{w99:.1f}" height="9" fill="#dc2626" rx="1"/>')
-        parts.append(f'<text x="{left_w + w99 + 5:.1f}" y="{y + 19}" font-size="8.5" fill="#334155">{p99:.0f}ms ({rps:.1f} rps)</text>')
+        parts.append(f'<text x="{left_w - 6}" y="{y + 14}" text-anchor="end" font-size="9" fill="#000000">{name}</text>')
+        parts.append(f'<rect x="{left_w}" y="{y + 1}" width="{w50:.1f}" height="8.5" fill="#555555"/>')
+        parts.append(f'<rect x="{left_w}" y="{y + 11.5}" width="{w99:.1f}" height="8.5" fill="#111111"/>')
+        parts.append(f'<text x="{left_w + w99 + 5:.1f}" y="{y + 18}" font-size="8.5" fill="#000000">{p99:.0f} ms ({rps:.1f} rps)</text>')
 
-    parts.append('<rect x="370" y="29" width="10" height="8" fill="#0284c7"/><text x="384" y="36" font-size="9" fill="#0f172a">p50 Mean</text>')
-    parts.append('<rect x="445" y="29" width="10" height="8" fill="#dc2626"/><text x="459" y="36" font-size="9" fill="#0f172a">p99 Mean</text>')
+    parts.append('<rect x="372" y="28" width="10" height="8" fill="#555555"/><text x="386" y="35" font-size="8.5" fill="#000000">p50 Mean</text>')
+    parts.append('<rect x="448" y="28" width="10" height="8" fill="#111111"/><text x="462" y="35" font-size="8.5" fill="#000000">p99 Mean</text>')
     parts.append("</svg>")
     return "\n".join(parts)
 
 
-ARCH_SVG = """<svg viewBox="0 0 640 285" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Times New Roman,serif;">
-  <rect x="0" y="0" width="640" height="285" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="14" y="14" width="275" height="210" fill="#f8fafc" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4,2" rx="4"/>
-  <text x="24" y="30" font-size="10.5" font-weight="bold" fill="#0369a1">AZ-1 (az1_net: 172.28.1.0/24)</text>
+ARCH_SVG = """<svg viewBox="0 0 640 278" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Times New Roman,serif;">
+  <rect x="12" y="10" width="276" height="206" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="22" y="26" font-size="10" font-weight="bold" fill="#000000">AZ-1 (az1_net: 172.28.1.0/24)</text>
 
-  <rect x="350" y="14" width="276" height="210" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4,2" rx="4"/>
-  <text x="360" y="30" font-size="10.5" font-weight="bold" fill="#6d28d9">AZ-2 (az2_net: 172.28.2.0/24)</text>
+  <rect x="352" y="10" width="276" height="206" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="362" y="26" font-size="10" font-weight="bold" fill="#000000">AZ-2 (az2_net: 172.28.2.0/24)</text>
 
-  <!-- AZ-1 nodes -->
-  <rect x="30" y="45" width="130" height="58" fill="#e0f2fe" stroke="#0284c7" rx="4"/>
-  <text x="95" y="63" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Orchestrator (:8000)</text>
-  <text x="95" y="77" text-anchor="middle" font-size="8.5" fill="#334155">Saga Log + Outbox Relay</text>
-  <text x="95" y="90" text-anchor="middle" font-size="8.5" fill="#334155">Crash Recovery + Web UI</text>
+  <rect x="28" y="40" width="132" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="94" y="57" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Orchestrator (:8000)</text>
+  <text x="94" y="71" text-anchor="middle" font-size="8.5" fill="#000000">Saga Log + Outbox Relay</text>
+  <text x="94" y="84" text-anchor="middle" font-size="8.5" fill="#000000">Crash Recovery + Web UI</text>
 
-  <rect x="175" y="45" width="102" height="58" fill="#dbeafe" stroke="#1d4ed8" rx="4"/>
-  <text x="226" y="66" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">orders_db</text>
-  <text x="226" y="80" text-anchor="middle" font-size="8" fill="#334155">orders, saga_log,</text>
-  <text x="226" y="92" text-anchor="middle" font-size="8" fill="#334155">outbox (PG 16)</text>
+  <rect x="174" y="40" width="102" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="225" y="61" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">orders_db</text>
+  <text x="225" y="75" text-anchor="middle" font-size="8" fill="#000000">orders, saga_log,</text>
+  <text x="225" y="87" text-anchor="middle" font-size="8" fill="#000000">outbox (PG 16)</text>
 
-  <rect x="30" y="142" width="130" height="58" fill="#e0f2fe" stroke="#0284c7" rx="4"/>
-  <text x="95" y="160" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Inventory (:8001)</text>
-  <text x="95" y="174" text-anchor="middle" font-size="8.5" fill="#334155">Semantic Locks (HELD/</text>
-  <text x="95" y="187" text-anchor="middle" font-size="8.5" fill="#334155">CONFIRMED/RELEASED)</text>
+  <rect x="28" y="138" width="132" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="94" y="156" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Inventory (:8001)</text>
+  <text x="94" y="170" text-anchor="middle" font-size="8.5" fill="#000000">Semantic Locks (HELD /</text>
+  <text x="94" y="183" text-anchor="middle" font-size="8.5" fill="#000000">CONFIRMED / RELEASED)</text>
 
-  <rect x="175" y="142" width="102" height="58" fill="#dbeafe" stroke="#1d4ed8" rx="4"/>
-  <text x="226" y="163" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">inventory_db</text>
-  <text x="226" y="177" text-anchor="middle" font-size="8" fill="#334155">items, reservations,</text>
-  <text x="226" y="189" text-anchor="middle" font-size="8" fill="#334155">idempotency_keys</text>
+  <rect x="174" y="138" width="102" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="225" y="159" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">inventory_db</text>
+  <text x="225" y="173" text-anchor="middle" font-size="8" fill="#000000">items, reservations,</text>
+  <text x="225" y="185" text-anchor="middle" font-size="8" fill="#000000">idempotency_keys</text>
 
-  <!-- AZ-2 nodes -->
-  <rect x="366" y="45" width="130" height="58" fill="#ede9fe" stroke="#7c3aed" rx="4"/>
-  <text x="431" y="63" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Payment (:8002)</text>
-  <text x="431" y="77" text-anchor="middle" font-size="8.5" fill="#334155">Idempotency Keys +</text>
-  <text x="431" y="90" text-anchor="middle" font-size="8.5" fill="#334155">3% Ambiguous Timeout</text>
+  <rect x="366" y="40" width="132" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="432" y="57" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Payment (:8002)</text>
+  <text x="432" y="71" text-anchor="middle" font-size="8.5" fill="#000000">Idempotency Keys +</text>
+  <text x="432" y="84" text-anchor="middle" font-size="8.5" fill="#000000">3% Ambiguous Timeout</text>
 
-  <rect x="510" y="45" width="102" height="58" fill="#f3e8ff" stroke="#6d28d9" rx="4"/>
-  <text x="561" y="66" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">payments_db</text>
-  <text x="561" y="80" text-anchor="middle" font-size="8" fill="#334155">payments (UNIQUE</text>
-  <text x="561" y="92" text-anchor="middle" font-size="8" fill="#334155">saga_id), idem_keys</text>
+  <rect x="512" y="40" width="102" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="563" y="61" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">payments_db</text>
+  <text x="563" y="75" text-anchor="middle" font-size="8" fill="#000000">payments (UNIQUE</text>
+  <text x="563" y="87" text-anchor="middle" font-size="8" fill="#000000">saga_id), idem_keys</text>
 
-  <rect x="366" y="142" width="130" height="58" fill="#ede9fe" stroke="#7c3aed" rx="4"/>
-  <text x="431" y="160" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Shipping (:8003)</text>
-  <text x="431" y="174" text-anchor="middle" font-size="8.5" fill="#334155">Idempotent /schedule</text>
-  <text x="431" y="187" text-anchor="middle" font-size="8.5" fill="#334155">&amp; /cancel Handlers</text>
+  <rect x="366" y="138" width="132" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="432" y="156" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Shipping (:8003)</text>
+  <text x="432" y="170" text-anchor="middle" font-size="8.5" fill="#000000">Idempotent /schedule</text>
+  <text x="432" y="183" text-anchor="middle" font-size="8.5" fill="#000000">and /cancel Handlers</text>
 
-  <rect x="510" y="142" width="102" height="58" fill="#f3e8ff" stroke="#6d28d9" rx="4"/>
-  <text x="561" y="163" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">shipping_db</text>
-  <text x="561" y="177" text-anchor="middle" font-size="8" fill="#334155">shipments,</text>
-  <text x="561" y="189" text-anchor="middle" font-size="8" fill="#334155">idempotency_keys</text>
+  <rect x="512" y="138" width="102" height="58" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="563" y="159" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">shipping_db</text>
+  <text x="563" y="173" text-anchor="middle" font-size="8" fill="#000000">shipments,</text>
+  <text x="563" y="185" text-anchor="middle" font-size="8" fill="#000000">idempotency_keys</text>
 
-  <!-- Links -->
-  <line x1="160" y1="74" x2="175" y2="74" stroke="#1e293b" stroke-width="1.3"/>
-  <line x1="160" y1="171" x2="175" y2="171" stroke="#1e293b" stroke-width="1.3"/>
-  <line x1="496" y1="74" x2="510" y2="74" stroke="#1e293b" stroke-width="1.3"/>
-  <line x1="496" y1="171" x2="510" y2="171" stroke="#1e293b" stroke-width="1.3"/>
-  <line x1="95" y1="103" x2="95" y2="142" stroke="#0284c7" stroke-width="1.5"/>
-  <text x="100" y="126" font-size="8.5" fill="#0369a1">0.75 ms</text>
+  <line x1="160" y1="69" x2="174" y2="69" stroke="#000000" stroke-width="1"/>
+  <line x1="160" y1="167" x2="174" y2="167" stroke="#000000" stroke-width="1"/>
+  <line x1="498" y1="69" x2="512" y2="69" stroke="#000000" stroke-width="1"/>
+  <line x1="498" y1="167" x2="512" y2="167" stroke="#000000" stroke-width="1"/>
+  <line x1="88" y1="98" x2="88" y2="138" stroke="#000000" stroke-width="1.2"/>
+  <text x="58" y="122" font-size="8" fill="#000000">0.75 ms</text>
 
-  <!-- Cross-AZ Backbone routed cleanly through center corridor (y=118) -->
-  <path d="M 125 103 L 125 118 L 395 118 L 395 103" fill="none" stroke="#dc2626" stroke-width="2"/>
-  <path d="M 125 118 L 395 118 L 395 142" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,2"/>
-  <rect x="275" y="104" width="88" height="28" fill="#fef2f2" stroke="#dc2626" rx="3"/>
-  <text x="319" y="116" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#b91c1c">tc netem</text>
-  <text x="319" y="127" text-anchor="middle" font-size="8" fill="#b91c1c">107–118 ms RTT</text>
+  <path d="M 126 98 L 126 116 L 395 116 L 395 98" fill="none" stroke="#000000" stroke-width="1.5"/>
+  <path d="M 126 116 L 395 116 L 395 138" fill="none" stroke="#000000" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <rect x="275" y="102" width="88" height="28" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="319" y="114" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#000000">tc netem</text>
+  <text x="319" y="125" text-anchor="middle" font-size="8" fill="#000000">107-118 ms RTT</text>
 
-  <!-- Observability Plane -->
-  <rect x="14" y="234" width="612" height="38" fill="#ecfdf5" stroke="#059669" rx="4"/>
-  <text x="320" y="250" text-anchor="middle" font-size="10" font-weight="bold" fill="#065f46">Observability Plane (obs_net: 172.28.20.0/24)</text>
-  <text x="320" y="264" text-anchor="middle" font-size="8.5" fill="#065f46">Prometheus (:9090, 5s /metrics scrape)  |  Jaeger All-in-One (:16686 UI, :4318 OTLP HTTP)  |  JSON Structured Logs</text>
+  <rect x="12" y="228" width="616" height="38" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <text x="320" y="244" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#000000">Observability Plane (obs_net: 172.28.20.0/24)</text>
+  <text x="320" y="258" text-anchor="middle" font-size="8.5" fill="#000000">Prometheus (:9090, 5s /metrics scrape)  |  Jaeger All-in-One (:16686 UI, :4318 OTLP HTTP)  |  JSON Structured Logs</text>
 </svg>"""
 
 
-SAGA_FSM_SVG = """<svg viewBox="0 0 600 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Times New Roman,serif;">
-  <rect x="0" y="0" width="600" height="180" fill="#ffffff" stroke="#cbd5e1"/>
+SAGA_FSM_SVG = """<svg viewBox="0 0 600 176" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Times New Roman,serif;">
   <defs>
     <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-      <path d="M0,0 L6,3 L0,6 Z" fill="#1e293b"/>
-    </marker>
-    <marker id="arr-red" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-      <path d="M0,0 L6,3 L0,6 Z" fill="#dc2626"/>
+      <path d="M0,0 L6,3 L0,6 Z" fill="#000000"/>
     </marker>
   </defs>
-  <rect x="12" y="28" width="76" height="32" fill="#e0f2fe" stroke="#0284c7" rx="4"/>
-  <text x="50" y="47" text-anchor="middle" font-size="9" font-weight="bold">STARTED</text>
+  <rect x="12" y="26" width="76" height="32" fill="#ffffff" stroke="#000000"/>
+  <text x="50" y="45" text-anchor="middle" font-size="9" font-weight="bold">STARTED</text>
 
-  <rect x="110" y="28" width="96" height="32" fill="#e0f2fe" stroke="#0284c7" rx="4"/>
-  <text x="158" y="47" text-anchor="middle" font-size="9" font-weight="bold">INVENTORY_HELD</text>
+  <rect x="110" y="26" width="96" height="32" fill="#ffffff" stroke="#000000"/>
+  <text x="158" y="45" text-anchor="middle" font-size="9" font-weight="bold">INVENTORY_HELD</text>
 
-  <rect x="228" y="28" width="106" height="32" fill="#dcfce7" stroke="#16a34a" rx="4"/>
-  <text x="281" y="47" text-anchor="middle" font-size="9" font-weight="bold">PAYMENT_CHARGED</text>
+  <rect x="228" y="26" width="106" height="32" fill="#ffffff" stroke="#000000"/>
+  <text x="281" y="45" text-anchor="middle" font-size="9" font-weight="bold">PAYMENT_CHARGED</text>
 
-  <rect x="356" y="28" width="118" height="32" fill="#dcfce7" stroke="#16a34a" rx="4"/>
-  <text x="415" y="47" text-anchor="middle" font-size="9" font-weight="bold">SHIPPING_SCHEDULED</text>
+  <rect x="356" y="26" width="118" height="32" fill="#ffffff" stroke="#000000"/>
+  <text x="415" y="45" text-anchor="middle" font-size="9" font-weight="bold">SHIPPING_SCHEDULED</text>
 
-  <rect x="496" y="28" width="92" height="32" fill="#bbf7d0" stroke="#15803d" stroke-width="1.8" rx="4"/>
-  <text x="542" y="47" text-anchor="middle" font-size="9" font-weight="bold">COMPLETED</text>
+  <rect x="496" y="26" width="92" height="32" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+  <text x="542" y="45" text-anchor="middle" font-size="9" font-weight="bold">COMPLETED</text>
 
-  <rect x="228" y="96" width="106" height="32" fill="#fef3c7" stroke="#d97706" rx="4"/>
-  <text x="281" y="110" text-anchor="middle" font-size="8.5" font-weight="bold">PAYMENT_</text>
-  <text x="281" y="121" text-anchor="middle" font-size="8.5" font-weight="bold">UNCERTAIN</text>
+  <rect x="228" y="94" width="106" height="32" fill="#ffffff" stroke="#000000" stroke-dasharray="3,2"/>
+  <text x="281" y="108" text-anchor="middle" font-size="8.5" font-weight="bold">PAYMENT_</text>
+  <text x="281" y="119" text-anchor="middle" font-size="8.5" font-weight="bold">UNCERTAIN</text>
 
-  <rect x="366" y="126" width="102" height="32" fill="#fee2e2" stroke="#dc2626" rx="4"/>
-  <text x="417" y="145" text-anchor="middle" font-size="9" font-weight="bold">COMPENSATING</text>
+  <rect x="366" y="124" width="102" height="32" fill="#ffffff" stroke="#000000"/>
+  <text x="417" y="143" text-anchor="middle" font-size="9" font-weight="bold">COMPENSATING</text>
 
-  <rect x="496" y="126" width="92" height="32" fill="#fecaca" stroke="#b91c1c" stroke-width="1.8" rx="4"/>
-  <text x="542" y="145" text-anchor="middle" font-size="9" font-weight="bold">COMPENSATED</text>
+  <rect x="496" y="124" width="92" height="32" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+  <text x="542" y="143" text-anchor="middle" font-size="9" font-weight="bold">COMPENSATED</text>
 
-  <rect x="12" y="126" width="76" height="32" fill="#f1f5f9" stroke="#64748b" rx="4"/>
-  <text x="50" y="145" text-anchor="middle" font-size="9" font-weight="bold">FAILED</text>
+  <rect x="12" y="124" width="76" height="32" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+  <text x="50" y="143" text-anchor="middle" font-size="9" font-weight="bold">FAILED</text>
 
-  <line x1="88" y1="44" x2="108" y2="44" stroke="#1e293b" marker-end="url(#arr)"/>
-  <line x1="206" y1="44" x2="226" y2="44" stroke="#1e293b" marker-end="url(#arr)"/>
-  <line x1="334" y1="44" x2="354" y2="44" stroke="#1e293b" marker-end="url(#arr)"/>
-  <line x1="474" y1="44" x2="494" y2="44" stroke="#1e293b" marker-end="url(#arr)"/>
+  <line x1="88" y1="42" x2="108" y2="42" stroke="#000000" marker-end="url(#arr)"/>
+  <line x1="206" y1="42" x2="226" y2="42" stroke="#000000" marker-end="url(#arr)"/>
+  <line x1="334" y1="42" x2="354" y2="42" stroke="#000000" marker-end="url(#arr)"/>
+  <line x1="474" y1="42" x2="494" y2="42" stroke="#000000" marker-end="url(#arr)"/>
 
-  <line x1="50" y1="60" x2="50" y2="124" stroke="#dc2626" marker-end="url(#arr-red)"/>
-  <text x="54" y="96" font-size="7.5" fill="#dc2626">no stock</text>
+  <line x1="50" y1="58" x2="50" y2="122" stroke="#000000" marker-end="url(#arr)"/>
+  <text x="54" y="94" font-size="7.5">no stock</text>
 
-  <line x1="281" y1="60" x2="281" y2="94" stroke="#d97706" marker-end="url(#arr)"/>
-  <text x="285" y="80" font-size="7.5" fill="#b45309">504 timeout</text>
-  <path d="M240,96 Q210,78 240,62" fill="none" stroke="#16a34a" marker-end="url(#arr)"/>
-  <text x="166" y="82" font-size="7.5" fill="#15803d">reconciled</text>
+  <line x1="281" y1="58" x2="281" y2="92" stroke="#000000" marker-end="url(#arr)"/>
+  <text x="285" y="78" font-size="7.5">504 timeout</text>
+  <path d="M240,94 Q210,76 240,60" fill="none" stroke="#000000" marker-end="url(#arr)"/>
+  <text x="168" y="80" font-size="7.5">reconciled</text>
 
-  <line x1="334" y1="114" x2="364" y2="138" stroke="#dc2626" marker-end="url(#arr-red)"/>
-  <line x1="417" y1="60" x2="417" y2="124" stroke="#dc2626" marker-end="url(#arr-red)"/>
-  <text x="421" y="95" font-size="7.5" fill="#dc2626">ship fail (refund+release)</text>
-  <line x1="468" y1="142" x2="494" y2="142" stroke="#dc2626" marker-end="url(#arr-red)"/>
+  <line x1="334" y1="112" x2="364" y2="136" stroke="#000000" marker-end="url(#arr)"/>
+  <line x1="417" y1="58" x2="417" y2="122" stroke="#000000" marker-end="url(#arr)"/>
+  <text x="421" y="93" font-size="7.5">ship fail (refund + release)</text>
+  <line x1="468" y1="140" x2="494" y2="140" stroke="#000000" marker-end="url(#arr)"/>
 </svg>"""
 
 
@@ -214,15 +203,16 @@ def build_html() -> str:
     aws_img = img_data_uri("aws_dashboard.jpg")
     orders_img = img_data_uri("orders_table.jpg")
     docker_img = img_data_uri("docker_stack.png")
+    stopped_img = img_data_uri("aws_ec2_stopped.png")
 
     campaign_table_rows = "\n".join(
         f"""<tr>
-          <td><code>{r['scenario']}</code></td>
-          <td>{r['p50_ms_mean']} ({r['p50_ci95_lo']}–{r['p50_ci95_hi']})</td>
-          <td>{r['p99_ms_mean']} ({r['p99_ci95_lo']}–{r['p99_ci95_hi']})</td>
+          <td>{r['scenario']}</td>
+          <td>{r['p50_ms_mean']} ({r['p50_ci95_lo']}-{r['p50_ci95_hi']})</td>
+          <td>{r['p99_ms_mean']} ({r['p99_ci95_lo']}-{r['p99_ci95_hi']})</td>
           <td>{r['p99_9_ms_mean']}</td>
-          <td>{r['throughput_rps_mean']} ({r['rps_ci95_lo']}–{r['rps_ci95_hi']})</td>
-          <td><strong>{r['double_charges']} / {r['negative_stock_rows']}</strong></td>
+          <td>{r['throughput_rps_mean']} ({r['rps_ci95_lo']}-{r['rps_ci95_hi']})</td>
+          <td>{r['double_charges']} / {r['negative_stock_rows']}</td>
         </tr>"""
         for r in rows
     )
@@ -231,53 +221,47 @@ def build_html() -> str:
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<title>CE-439 CEP IEEE Report — Exactly-Once Saga Orchestration</title>
+<title>CE-439 CEP Report - Exactly-Once Saga Orchestration</title>
 <style>
   @page {{
     size: letter;
-    margin: 0.80in 0.70in 0.82in 0.70in;
+    margin: 0.78in 0.70in 0.80in 0.70in;
     @bottom-center {{
       content: counter(page);
-      font-family: "Times New Roman", Georgia, serif;
+      font-family: "Times New Roman", Times, serif;
       font-size: 9.5pt;
+      color: #000000;
     }}
   }}
+  * {{
+    font-style: normal;
+    color: #000000;
+    background: transparent;
+  }}
   body {{
-    font-family: "Times New Roman", Georgia, serif;
-    font-size: 10.5pt;
-    line-height: 1.54;
-    color: #111827;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 10.2pt;
+    line-height: 1.48;
     margin: 0;
   }}
   .ieee-header {{
     text-align: center;
-    border-bottom: 1.5px solid #1e293b;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }}
   .ieee-title {{
-    font-size: 16.5pt;
+    font-size: 17pt;
     font-weight: bold;
-    line-height: 1.2;
+    line-height: 1.22;
     margin: 0 0 8px 0;
   }}
-  .ieee-meta {{
-    font-size: 9.5pt;
-    color: #334155;
-    margin-bottom: 8px;
+  .ieee-sub {{
+    font-size: 10pt;
+    line-height: 1.42;
+    margin: 0;
   }}
-  .authors {{
-    display: flex;
-    justify-content: center;
-    gap: 36px;
-    margin: 8px 0 4px 0;
-    font-size: 9.5pt;
-  }}
-  .author-block {{ text-align: center; }}
-  .author-name {{ font-weight: bold; font-size: 10pt; }}
   .two-col {{
     column-count: 2;
-    column-gap: 18px;
+    column-gap: 20px;
     text-align: justify;
   }}
   .span-all {{
@@ -286,36 +270,27 @@ def build_html() -> str:
     break-inside: avoid;
   }}
   h2 {{
-    font-size: 10.8pt;
+    font-size: 10.6pt;
+    font-weight: bold;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
-    border-bottom: 1px solid #94a3b8;
-    padding-bottom: 3px;
-    margin: 14px 0 7px 0;
+    text-align: center;
+    margin: 13px 0 6px 0;
     break-after: avoid;
-    text-align: left;
   }}
   h3 {{
-    font-size: 10pt;
-    font-style: italic;
-    margin: 10px 0 5px 0;
-    break-after: avoid;
+    font-size: 10.2pt;
+    font-weight: bold;
     text-align: left;
+    margin: 9px 0 4px 0;
+    break-after: avoid;
   }}
   p {{ margin: 0 0 7px 0; }}
-  ul, ol {{ margin: 0 0 8px 0; padding-left: 17px; }}
+  ul, ol {{ margin: 0 0 8px 0; padding-left: 16px; }}
   li {{ margin-bottom: 4px; }}
-  .abstract-box {{
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    padding: 8px 10px;
-    margin-bottom: 10px;
-    font-size: 9.2pt;
-  }}
   table {{
     width: 100%;
     border-collapse: collapse;
-    font-size: 8.1pt;
+    font-size: 8.4pt;
     margin: 6px 0 10px 0;
     break-inside: avoid;
     table-layout: fixed;
@@ -323,177 +298,190 @@ def build_html() -> str:
     overflow-wrap: anywhere;
   }}
   th, td {{
-    border: 1px solid #94a3b8;
+    border-top: 0.75pt solid #000000;
+    border-bottom: 0.75pt solid #000000;
     padding: 4px 5px;
     text-align: left;
     vertical-align: top;
   }}
-  th {{ background: #e2e8f0; font-weight: bold; }}
-  code, pre {{
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 7.8pt;
-    background: #f1f5f9;
+  th {{
+    border-top: 1.2pt solid #000000;
+    border-bottom: 1.2pt solid #000000;
+    font-weight: bold;
   }}
-  code {{ padding: 0 2px; }}
+  .tbl-cap {{
+    text-align: center;
+    font-size: 9pt;
+    font-weight: bold;
+    margin: 8px 0 3px 0;
+    break-after: avoid;
+  }}
+  code, pre {{
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 8pt;
+  }}
   pre {{
-    padding: 6px 8px;
-    border: 1px solid #cbd5e1;
+    padding: 4px 0 4px 8px;
+    border-left: 1pt solid #666666;
     white-space: pre-wrap;
     break-inside: avoid;
     margin: 5px 0 8px 0;
-    line-height: 1.28;
+    line-height: 1.32;
   }}
   .fig {{
-    border: 1px solid #cbd5e1;
-    padding: 6px;
-    background: #ffffff;
-    margin: 7px 0 9px 0;
+    margin: 8px 0 10px 0;
     break-inside: avoid;
     text-align: center;
   }}
   .fig img {{
     max-width: 100%;
     height: auto;
-    border: 1px solid #e2e8f0;
   }}
   .fig-cap {{
-    font-size: 8.2pt;
-    color: #334155;
+    font-size: 8.6pt;
     margin-top: 4px;
     text-align: left;
   }}
   .eq {{
     text-align: center;
-    font-style: italic;
     margin: 6px 0;
-    font-size: 9.4pt;
+    font-size: 10pt;
+  }}
+  a {{
+    color: #000000;
+    text-decoration: none;
   }}
 </style>
 </head>
 <body>
 
 <div class="ieee-header">
-  <div class="ieee-meta">CE-439 &ndash; Cloud and Distributed Computing (Fall 2025) &bull; Complex Engineering Problem (CEP) Report &bull; Due: 26 December 2025</div>
   <div class="ieee-title">Design, Build, Break, and Prove: Exactly-Once Saga Orchestration Across Unreliable Payment, Inventory, and Shipping Microservices</div>
-  <div class="authors">
-    <div class="author-block"><div class="author-name">Suleman Razzaq</div><div>Team Member &mdash; Orchestrator, Outbox &amp; AWS</div></div>
-    <div class="author-block"><div class="author-name">Muzamil Rehman</div><div>Team Member &mdash; Inventory, Payment &amp; Semantic Locks</div></div>
-    <div class="author-block"><div class="author-name">Ali Husnain</div><div>Team Member &mdash; Fault Campaign, Hypothesis &amp; Observability</div></div>
-  </div>
-  <div class="ieee-meta" style="margin-top:6px;">Supervisor / Lecturer: <strong>Engr. Muhammad Naveed Khurshid</strong> &bull; Repository: <code>https://github.com/233013-sudo/ce439-saga-checkout</code></div>
+  <p class="ieee-sub">
+    Air University, E-9 Campus, Islamabad, Pakistan<br/>
+    CE-439 &ndash; Cloud and Distributed Computing (Fall 2025) &bull; Topic 1 (Due: 26 December 2025)<br/>
+    Submitted to Engr. Muhammad Naveed Khurshid<br/>
+    Submitted by <strong>ALI HUSNAIN (230601)</strong>, <strong>MUZAMIL REHMAN (230663)</strong>, and <strong>SULEMAN RAZZAQ (233013)</strong><br/>
+    Repository: https://github.com/233013-sudo/ce439-saga-checkout
+  </p>
 </div>
 
 <div class="two-col">
 
-<div class="abstract-box">
-  <p><strong>Abstract&mdash;</strong>Flash-sale e-commerce checkouts span independent microservices, each owning an isolated database, where distributed transactions (2PC) violate availability and loose retries cause catastrophic double charges or overselling. This paper presents the design, implementation, formal property-based verification, and adversarial fault-injection evaluation of an <strong>exactly-once Saga orchestration system</strong> built from scratch in Python 3.12 (FastAPI) and PostgreSQL 16. Rather than delegating coordination to managed workflow engines, the team implemented custom <strong>Idempotency Keys</strong> (<code>pg_advisory_xact_lock</code>), <strong>Semantic Locks</strong> (<code>available_qty</code> vs. <code>reserved_qty</code>), a <strong>Durable Saga Log</strong>, a <strong>Transactional Outbox</strong> (<code>FOR UPDATE SKIP LOCKED</code>), <strong>Ambiguous Payment Reconciliation</strong> for 3% gateway timeouts, and <strong>Startup Crash Recovery</strong>. Deployed across 10 containers spanning two simulated Availability Zones with Linux <code>tc netem</code> (107&ndash;118 ms RTT) and verified live on an AWS EC2 Free-Tier instance (<code>t3.micro</code>, $0.00 spend), the architecture satisfies all eight CE-439 mandatory requirements. Property-based testing with Hypothesis (<strong>10,120 adversarial schedules</strong>), a <strong>1,000,000-order scale proof</strong>, and a <strong>45-run live fault campaign</strong> with 95% confidence intervals confirm <strong>0 double charges</strong>, <strong>0 oversells</strong>, and <strong>0 leaked semantic locks</strong> under mid-saga crashes, 50&times; duplicate replay storms, and 5% packet loss. A controlled benchmark comparing Orchestration against Choreography shows Choreography achieves 1.96&times; higher throughput (22.10 vs. 11.30 req/s) at the cost of losing centralized crash recovery.</p>
-  <p style="margin:0;"><strong><em>Index Terms</em>&mdash;</strong>Distributed Transactions, Saga Pattern, Transactional Outbox, Idempotency Keys, Semantic Locks, Fault Injection, Property-Based Testing, OpenTelemetry.</p>
-</div>
+<p><strong>Abstract&mdash;</strong>When an online flash-sale checkout spans multiple microservices that each keep their own private database, normal single-database transactions no longer work. Simple retries can charge a customer twice, while reading uncommitted stock can let two buyers purchase the last item at the same time. In this project, we built and tested a checkout workflow using the Saga pattern in Python 3.12 (FastAPI) and PostgreSQL 16 across four separate services: Orchestrator, Inventory, Payment, and Shipping. Instead of relying on an existing workflow engine, we wrote our own idempotency-key wrapper with PostgreSQL advisory locks, semantic inventory locks (available_qty and reserved_qty), a durable saga_log, a transactional outbox table, payment timeout reconciliation, and startup crash recovery. We ran ten containers across two simulated availability zones with Linux tc netem adding 107 to 118 ms round-trip delay, and we also deployed the system on an AWS EC2 t3.micro Free-Tier instance with zero spend. Across 10,120 generated Hypothesis test cases, a 1,000,000-order scale simulation, and 45 live fault-injection runs with 95% confidence intervals, the system produced zero double charges, zero oversold items, and zero stuck orders. Comparing orchestration with choreography under the same 110 ms cross-zone delay showed choreography reached 22.10 req/s versus 11.30 req/s for orchestration, though choreography cannot centrally recover if a service crashes mid-order.</p>
 
-<h2>I. Introduction &amp; Complex Engineering Context</h2>
-<p>Modern cloud-native checkout pipelines decouple Inventory, Payment, and Shipping into autonomous microservices following the Database-per-Service pattern. While this improves independent deployability, it eliminates cross-service ACID transactions. Under flash-sale bursts, partial network partitions, process crashes, and non-deterministic payment gateway timeouts, naive microservices suffer from three failure modes: (1) <em>double billing</em> when clients or message relays retry an ambiguous payment timeout; (2) <em>overselling</em> when concurrent sagas observe uncommitted stock (dirty reads); and (3) <em>zombie sagas</em> left permanently inconsistent when the orchestrator crashes mid-workflow.</p>
-<p>This Complex Engineering Problem (CEP) addresses Washington Accord attributes WP1&ndash;WP7 by forcing explicit numerical compromises between latency, consistency, durability, and cloud cost. Specifically, our flash-sale scenario mandates handling a 3% payment gateway timeout rate where the gateway may still commit the charge before timing out the HTTP response, while surviving mid-saga orchestrator kills and 50&times; duplicate message replays with zero double charges and zero oversold units.</p>
+<p><strong>Keywords&mdash;</strong>Distributed transactions, Saga orchestration, transactional outbox, idempotency keys, semantic locks, fault injection, Hypothesis testing, OpenTelemetry.</p>
 
-<h3>A. Multi-Stakeholder Conflict Matrix (WP2, WP6)</h3>
-<p>Four stakeholders impose competing constraints that cannot all be maximized simultaneously:</p>
+<h2>I. INTRODUCTION</h2>
+
+<h3>A. Problem statement</h3>
+<p>Most classroom distributed projects work cleanly on one laptop because requests arrive slowly and no process ever dies halfway through an order. Real flash sales behave very differently. A buyer clicks checkout, inventory is reserved, the payment gateway takes too long and times out 3% of the time (sometimes after already charging the card), or the coordinator crashes right after taking money and before notifying shipping. If the client or a retry worker sends the same request again without care, the customer gets billed twice or two shoppers buy the same physical phone.</p>
+<p>Our goal in this Complex Engineering Problem (CEP) was to build an end-to-end checkout system that keeps working safely when attacked by crashes, duplicate messages, packet loss, network delays, and traffic bursts. Rather than using Temporal, Camunda, AWS Step Functions, or Debezium to solve coordination for us, we implemented the Saga state machine, outbox table, idempotency checks, and semantic locks directly in Python and SQL.</p>
+
+<h3>B. Scope and stakeholder trade-offs</h3>
+<p>The project targets four independent microservices, each owning its own PostgreSQL 16 database. During a flash sale, four stakeholders pull the design in different directions. End users want fast responses and never want to be billed twice. Finance and compliance teams require a permanent audit trail showing why an order was completed or refunded. System operators need clear logs, metrics, and traces when a failure crosses services. Finally, cloud budget limits keep the entire test setup under USD 40.</p>
+<p>No single design gives every stakeholder everything at once. Keeping a durable saga log and writing idempotency keys to disk adds extra PostgreSQL commits, which raises latency and lowers single-node throughput. Skipping those writes speeds up normal checkouts, as seen in our choreography mode, but makes crash recovery unreliable. Table I summarizes how these competing demands shaped our choices, and Table II maps the work to Washington Accord complex engineering attributes WP1 through WP7.</p>
+
+<div class="tbl-cap">TABLE I. STAKEHOLDER CONFLICTS AND DESIGN COMPROMISES</div>
 <table>
-  <thead><tr><th>Stakeholder</th><th>Primary Priority</th><th>Quantified Conflict</th></tr></thead>
+  <thead><tr><th>Stakeholder</th><th>Main priority</th><th>Measured conflict</th></tr></thead>
   <tbody>
-    <tr><td><strong>End User</strong></td><td>Fast checkout &amp; zero double charges</td><td>Low p99 latency (&lt;400 ms) vs. extra reconciliation round trips on ambiguous timeouts.</td></tr>
-    <tr><td><strong>Finance &amp; Regulator</strong></td><td>100% financial auditability &amp; PCI/GDPR</td><td>Requires durable <code>saga_log</code> &amp; ACID <code>idempotency_keys</code>, adding synchronous disk <code>fsync</code> overhead.</td></tr>
-    <tr><td><strong>Platform Operator</strong></td><td>Automatic recovery &amp; observability</td><td>Outbox polling, semantic locks, and distributed traces increase CPU/IOPS vs. bare RPCs.</td></tr>
-    <tr><td><strong>Cloud FinOps</strong></td><td>Total test budget &lt; USD 40</td><td>Single-node Free-Tier/local sizing limits raw hardware IOPS relative to 2,000 req/s cluster target.</td></tr>
+    <tr><td>End user</td><td>Fast checkout, no double billing</td><td>Target p99 under 400 ms conflicts with extra reconciliation lookups after timeouts.</td></tr>
+    <tr><td>Finance / regulator</td><td>Complete audit history and PCI/GDPR care</td><td>Requires durable saga_log and idempotency_keys commits, adding disk fsync latency.</td></tr>
+    <tr><td>Platform operator</td><td>Automatic recovery and clear traces</td><td>Outbox polling, OpenTelemetry spans, and Prometheus scraping add CPU overhead.</td></tr>
+    <tr><td>Cloud FinOps</td><td>Total test cost under USD 40</td><td>Running on a laptop and Free-Tier t3.micro limits raw disk IOPS compared to 2,000 req/s.</td></tr>
   </tbody>
 </table>
 
-<h3>B. Washington Accord / PEC Complex Engineering Attributes (WP1&ndash;WP7)</h3>
+<div class="tbl-cap">TABLE II. WASHINGTON ACCORD ATTRIBUTES (WP1-WP7)</div>
 <table>
-  <thead><tr><th>Attribute</th><th>How Our Implementation Addresses It</th></tr></thead>
+  <thead><tr><th>Attribute</th><th>How our system addresses it</th></tr></thead>
   <tbody>
-    <tr><td><strong>WP1 (Depth of Knowledge)</strong></td><td>Applied CAP/PACELC trade-offs, Little's Law (<i>L</i> = &lambda;<i>W</i>), M/M/c saturation analysis, and Saga compensation theory.</td></tr>
-    <tr><td><strong>WP2 (Conflicting Requirements)</strong></td><td>Balanced durability &amp; exactness (Orchestrator outbox) against latency &amp; throughput (Choreography comparison).</td></tr>
-    <tr><td><strong>WP3 (Depth of Analysis)</strong></td><td>Analyzed measured vs. predicted performance gap (hot-row locks, <code>fsync</code> IOPS, 1M-row index behavior) before optimization.</td></tr>
-    <tr><td><strong>WP4 (Unfamiliar Issues)</strong></td><td>Injected ambiguous post-commit payment timeouts, 50&times; duplicate storms, &plusmn;500 ms clock skew immunity, and mid-saga kills.</td></tr>
-    <tr><td><strong>WP5 (Beyond Codes)</strong></td><td>Derived custom 99.9% SLO, 43.2 min/month error budget, and quantitative Hypothesis proof (&ge;10,000 cases).</td></tr>
-    <tr><td><strong>WP6 (Stakeholders)</strong></td><td>Reconciled user speed, financial auditability, operator observability, and FinOps cost &lt; $40.</td></tr>
-    <tr><td><strong>WP7 (Interdependence)</strong></td><td>Quantified how semantic locks, outbox writes, and cross-AZ <code>tc netem</code> jointly shift throughput, p99, and AWS cost/1M req.</td></tr>
+    <tr><td>WP1 (Knowledge depth)</td><td>Used CAP/PACELC reasoning, Little's Law (L = &lambda;W), M/M/c bounds, and Saga compensation rules.</td></tr>
+    <tr><td>WP2 (Conflicting goals)</td><td>Traded extra outbox disk writes for guaranteed recovery compared to faster choreography.</td></tr>
+    <tr><td>WP3 (Analysis depth)</td><td>Measured latency and throughput gaps at 1M DB rows and traced them to hot-row locks and index scans.</td></tr>
+    <tr><td>WP4 (Unfamiliar faults)</td><td>Tested charged-after-timeout 504 errors, 50x duplicate storms, +/-500 ms clock skew, and mid-saga kills.</td></tr>
+    <tr><td>WP5 (Beyond standards)</td><td>Defined numeric SLOs, a 43.2-minute monthly error budget, and 10,120 property-test cases.</td></tr>
+    <tr><td>WP6 (Stakeholders)</td><td>Balanced user latency, financial accuracy, operator tracing, and zero cloud overspend.</td></tr>
+    <tr><td>WP7 (Interdependence)</td><td>Showed how semantic locks, outbox writes, and cross-AZ tc netem jointly change p99 and cost per 1M calls.</td></tr>
   </tbody>
 </table>
 
-<h2>II. Failure Model, SLOs, and Error Budget</h2>
+<h2>II. FAILURE MODEL, SLOS, AND ERROR BUDGET</h2>
 
-<h3>A. Written Failure Model (Mandatory Requirement #2)</h3>
-<p>We classify system behavior strictly into <em>tolerated faults</em> (proven safe by construction) and <em>out-of-model faults</em>:</p>
-<ul>
-  <li><strong>Crash-Recovery Faults:</strong> Orchestrator, Inventory, Payment, or Shipping containers may be killed abruptly (<code>SIGKILL</code> / <code>docker kill</code>) at any line of execution. Durable PostgreSQL state machines and <code>recover_on_startup()</code> resume interrupted sagas to a terminal state.</li>
-  <li><strong>Message Duplication &amp; Reordering:</strong> Clients or outbox relays may replay any request or webhook 50&times; concurrently. Advisory transaction locks and unique key tables guarantee at-most-once side effects.</li>
-  <li><strong>Packet Omission &amp; Cross-AZ Latency:</strong> Up to 5% packet loss and 80&ndash;150 ms cross-AZ round-trip delays are tolerated via bounded HTTP timeouts and exponential-backoff outbox retries.</li>
-  <li><strong>Ambiguous Payment Timeouts (3%):</strong> When <code>payment/charge</code> commits locally in <code>payments_db</code> and then stalls/returns HTTP <code>504</code>, the orchestrator transitions to <code>PAYMENT_UNCERTAIN</code> and queries ground truth via <code>GET /payments/by-saga/{{saga_id}}</code> before retrying or compensating.</li>
-  <li><strong>Clock Skew (&plusmn;500 ms):</strong> Monotonic PostgreSQL <code>BIGSERIAL</code> log IDs and explicit finite-state-machine transitions govern ordering; wall-clock timestamps (<code>created_at</code>) are strictly informational and never used for concurrency control or state precedence.</li>
-  <li><strong>Outside the Failure Model:</strong> Unrecoverable disk corruption on a database volume without WAL backups, simultaneous loss of all nodes across both Availability Zones, or Byzantine internal microservices forging SQL rows are outside the model and break durability/liveness guarantees.</li>
-</ul>
+<h3>A. Written failure model</h3>
+<p>Before writing application code, we wrote down which failures our checkout system is built to survive and which failures fall outside the model.</p>
+<p>Within our model, any container (including the orchestrator) can suffer a crash-recovery stop (SIGKILL or docker kill) at any point and restart cleanly. Messages can be duplicated up to 50 times in parallel or arrive out of order. Up to 5% of cross-zone packets can be dropped, and round-trip latency between availability zones sits between 80 and 150 ms. The payment gateway is allowed to time out 3% of the time, including the tricky case where it commits the charge in payments_db first and then stalls before returning HTTP 504. System clocks across nodes may drift by up to +/-500 ms; because all ordering uses PostgreSQL BIGSERIAL IDs and explicit state transitions rather than wall-clock timestamps, clock skew does not reorder saga steps.</p>
+<p>Three situations sit outside our failure model and are not tolerated: permanent disk corruption on a database volume without backups, simultaneous failure of all containers across both availability zones, and malicious internal services forging database rows (Byzantine faults).</p>
 
-<h3>B. Service Level Objectives &amp; Error Budget (Mandatory #3)</h3>
+<h3>B. Service level objectives and monthly error budget</h3>
+<p>Table III lists the numerical targets set at the start of the project. For availability at 99.9% over a 30-day month (30 x 24 x 60 = 43,200 minutes), the allowed downtime budget is:</p>
+<div class="eq">Error Budget = 43,200 min x (1 - 0.999) = 43.2 minutes / month</div>
+
+<div class="tbl-cap">TABLE III. NUMERIC SLO TARGETS</div>
 <table>
-  <thead><tr><th>SLO Dimension</th><th>Target Specification</th><th>Justification</th></tr></thead>
+  <thead><tr><th>SLO metric</th><th>Target value</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td><strong>Throughput</strong></td><td>2,000 checkouts/s (target peak)</td><td>Flash-sale burst capacity; gap on single-host Docker analyzed in Sec. VI.</td></tr>
-    <tr><td><strong>Latency (p50)</strong></td><td>&lt; 40 ms (intra-AZ) / &lt; 120 ms (cross-AZ)</td><td>Interactive checkout responsiveness over 100 ms WAN RTT.</td></tr>
-    <tr><td><strong>Latency (p99)</strong></td><td>&lt; 400 ms (target)</td><td>Bounded tail latency under normal 3% timeout rate.</td></tr>
-    <tr><td><strong>Latency (p99.9)</strong></td><td>&lt; 900 ms (target)</td><td>Includes one reconciliation retry hop.</td></tr>
-    <tr><td><strong>Availability</strong></td><td>99.9% monthly</td><td>Industry baseline for tier-1 retail checkout APIs.</td></tr>
-    <tr><td><strong>Correctness</strong></td><td>0 double charges, 0 oversells / 1M orders</td><td>Hard financial and inventory conservation invariant.</td></tr>
+    <tr><td>Throughput</td><td>2,000 checkouts/s</td><td>Peak flash-sale goal; single-node Docker gap explained in Section V.</td></tr>
+    <tr><td>p50 latency</td><td>&lt; 40 ms (same AZ), &lt; 120 ms (cross AZ)</td><td>User-facing checkout responsiveness.</td></tr>
+    <tr><td>p99 latency</td><td>&lt; 400 ms</td><td>Tail target including normal variance.</td></tr>
+    <tr><td>p99.9 latency</td><td>&lt; 900 ms</td><td>Allows one payment reconciliation hop.</td></tr>
+    <tr><td>Availability</td><td>99.9% monthly</td><td>43.2 minutes/month error budget.</td></tr>
+    <tr><td>Durability</td><td>0 double charges, 0 oversells / 1M orders</td><td>Hard conservation invariant.</td></tr>
   </tbody>
 </table>
-<p><strong>Monthly Error Budget:</strong> Over a 30-day window (30 &times; 24 &times; 60 = 43,200 minutes), a 99.9% availability SLO permits an error budget of:</p>
-<div class="eq">Error Budget = 43,200 min &times; (1 &minus; 0.999) = 43.2 minutes / month</div>
 
-<h2>III. System Architecture &amp; Custom Distributed Algorithms</h2>
-<p>In strict compliance with the CE-439 tool rule, managed services host infrastructure only; all coordination algorithms are implemented directly by the team in Python (FastAPI + <code>asyncpg</code> + <code>httpx</code>) over four isolated PostgreSQL 16 databases.</p>
+<h2>III. SYSTEM ARCHITECTURE AND CORE ALGORITHMS</h2>
+
+<p>We deployed ten Docker containers across four isolated virtual networks in docker-compose.yml, as shown in Fig. 1. AZ-1 (az1_net, 172.28.1.0/24) hosts the Orchestrator, orders_db, Inventory, and inventory_db. AZ-2 (az2_net, 172.28.2.0/24) hosts Payment, payments_db, Shipping, and shipping_db. Cross-zone requests pass over backbone_net (172.28.10.0/24), where scripts/netem.py applies 55 ms +/- 10 ms one-way tc netem delay on each side so round-trip delay stays between 107 and 118 ms. Prometheus and Jaeger sit on obs_net (172.28.20.0/24).</p>
 
 <div class="fig span-all">
   {ARCH_SVG}
-  <div class="fig-cap"><strong>Fig. 1.</strong> Ten-container deployment topology across two simulated Availability Zones (<code>az1_net</code>, <code>az2_net</code>), a <code>tc netem</code> cross-AZ backbone (107&ndash;118 ms measured RTT), and an isolated observability plane (<code>obs_net</code>).</div>
+  <div class="fig-cap">Fig. 1. Ten-container deployment topology across two simulated Availability Zones (az1_net and az2_net), the tc netem cross-AZ link (107 to 118 ms measured RTT), and the observability plane (obs_net).</div>
 </div>
 
-<h3>A. Layer 1 &amp; 2 Idempotency Keys (<code>services/common/idempotency.py</code>)</h3>
-<p>Every mutating API request carries a deterministic <code>Idempotency-Key</code> (client key on <code>/checkout</code>, and <code>{{saga_id}}:{{step}}</code> internally). Downstream services wrap business logic inside <code>run_idempotent(conn, key, fn)</code>:</p>
+<h3>A. Idempotency keys and advisory locks</h3>
+<p>Every request that changes state requires an Idempotency-Key header. Clients send a key on POST /checkout, and the orchestrator derives deterministic step keys such as saga_id:reserve, saga_id:charge, and saga_id:schedule. In services/common/idempotency.py, each service runs the business SQL and saves the JSON result inside one ACID PostgreSQL transaction:</p>
 <pre>async with conn.transaction():
-    await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", key)
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtext($1))", key)
     existing = await conn.fetchrow(
-        "SELECT status_code, response_body FROM idempotency_keys WHERE key=$1", key)
+        "SELECT status_code, response_body "
+        "FROM idempotency_keys WHERE key=$1", key)
     if existing:
-        return existing["status_code"], json.loads(existing["response_body"]), True
+        return existing["status_code"], json.loads(
+            existing["response_body"]), True
     status_code, body = await fn(conn)
     await conn.execute(
-        "INSERT INTO idempotency_keys(key,status_code,response_body) VALUES($1,$2,$3::jsonb)",
+        "INSERT INTO idempotency_keys(key,status_code,"
+        "response_body) VALUES($1,$2,$3::jsonb)",
         key, status_code, json.dumps(body))
     return status_code, body, False</pre>
-<p>Because <code>pg_advisory_xact_lock</code> serializes concurrent requests sharing the same key while the local database commit persists both the business mutation (e.g., <code>payments</code> row) and the cached response atomically, 50 simultaneous duplicate arrivals produce exactly 1 database charge and 49 cached replays.</p>
+<p>Taking pg_advisory_xact_lock on the key hash forces duplicate concurrent calls to wait behind the first transaction instead of crashing on a unique key violation. Once the first call commits, all 49 remaining duplicates read the saved response and return immediately.</p>
 
-<h3>B. Semantic Locks for Isolation (<code>services/inventory/main.py</code>)</h3>
-<p>Sagas lack 2PL isolation: if Inventory directly decremented stock and another reader queried or cancelled mid-flight, dirty reads or overselling could occur. Our Inventory service implements <em>Semantic Locks</em> by splitting stock into <code>available_qty</code> and <code>reserved_qty</code> (both guarded by <code>CHECK (&gt;= 0)</code>) alongside a <code>reservations</code> table whose state transitions follow <code>HELD &rarr; CONFIRMED</code> (on shipping success) or <code>HELD &rarr; RELEASED</code> (on compensation). Concurrent sagas only read and decrement <code>available_qty</code>, making overselling physically impossible at the SQL constraint level.</p>
+<h3>B. Semantic locks in inventory</h3>
+<p>Because sagas do not hold cross-service locks until the whole order finishes, subtracting directly from stock can expose temporary values to other shoppers. In services/inventory/main.py, we separated stock into available_qty and reserved_qty, both protected by SQL CHECK (&gt;= 0) constraints, and added a reservations table tracking HELD, CONFIRMED, and RELEASED states. Reserving stock moves units from available_qty into reserved_qty. Confirming after shipping decrements reserved_qty, while compensation moves units back to available_qty. Other sagas only read available_qty, preventing dirty reads and overselling.</p>
 
-<h3>C. Durable Saga Log, Transactional Outbox &amp; Crash Recovery</h3>
-<p>Each order creation atomically inserts into <code>orders</code>, appends <code>SAGA_STARTED</code> to <code>saga_log</code>, and queues <code>RESERVE_INVENTORY</code> in <code>outbox</code> within one ACID transaction. A background relay loop claims pending work via <code>FOR UPDATE SKIP LOCKED</code>. After each RPC, <code>_transition()</code> atomically marks the current outbox row <code>DONE</code>, updates <code>orders.status</code>, appends to <code>saga_log</code>, and inserts the next outbox command.</p>
+<h3>C. Durable saga log, outbox relay, and crash recovery</h3>
+<p>When a checkout starts, the orchestrator inserts a row into orders, writes SAGA_STARTED to saga_log, and inserts RESERVE_INVENTORY into outbox in one transaction. A background relay loop claims pending rows using FOR UPDATE SKIP LOCKED so work is never dropped. After calling a downstream service, _transition() marks the outbox row DONE, updates orders.status, appends the step to saga_log, and inserts the next outbox command atomically. Fig. 2 shows all forward, reconciliation, and compensation paths.</p>
 
 <div class="fig">
   {SAGA_FSM_SVG}
-  <div class="fig-cap"><strong>Fig. 2.</strong> Durable Saga finite state machine showing forward progression, ambiguous <code>PAYMENT_UNCERTAIN</code> reconciliation, and backward compensation.</div>
+  <div class="fig-cap">Fig. 2. Saga finite state machine showing forward steps, PAYMENT_UNCERTAIN reconciliation after a 504 timeout, and backward compensation.</div>
 </div>
 
-<p>On startup, <code>recover_on_startup()</code> resets any interrupted <code>IN_PROGRESS</code> outbox rows back to <code>PENDING</code> and re-enqueues commands for any non-terminal saga missing an active outbox row, guaranteeing resumption after mid-saga crashes.</p>
+<p>On container startup, recover_on_startup() resets any IN_PROGRESS outbox tasks back to PENDING and checks for any non-terminal orders missing an active outbox entry, queuing the next step so interrupted sagas finish after a crash.</p>
 
-<h3>D. Isolated Relational Schemas Across Four Databases</h3>
-<p>Each microservice enforces strict data ownership via separate PostgreSQL 16 instances (<code>orders_db</code>, <code>inventory_db</code>, <code>payments_db</code>, <code>shipping_db</code>) with zero cross-database foreign keys or shared tables:</p>
+<h3>D. Isolated PostgreSQL schemas</h3>
+<p>Each of the four services owns its own PostgreSQL instance with zero shared tables or cross-service joins:</p>
 <pre>-- orders_db (Orchestrator)
 CREATE TABLE orders (
   saga_id TEXT PRIMARY KEY,
   idempotency_key TEXT UNIQUE NOT NULL,
   user_id TEXT NOT NULL, sku TEXT NOT NULL,
   qty INT NOT NULL, amount NUMERIC(10,2) NOT NULL,
-  status TEXT NOT NULL,
-  payment_id TEXT, shipment_id TEXT, error_detail TEXT,
+  status TEXT NOT NULL, payment_id TEXT,
+  shipment_id TEXT, error_detail TEXT,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now()
 );
@@ -516,110 +504,108 @@ CREATE TABLE outbox (
 CREATE TABLE items (
   sku TEXT PRIMARY KEY, name TEXT NOT NULL,
   available_qty INT NOT NULL CHECK (available_qty &gt;= 0),
-  reserved_qty  INT NOT NULL DEFAULT 0 CHECK (reserved_qty &gt;= 0)
+  reserved_qty  INT NOT NULL DEFAULT 0
+    CHECK (reserved_qty &gt;= 0)
 );
 CREATE TABLE reservations (
   saga_id TEXT PRIMARY KEY, sku TEXT NOT NULL,
   qty INT NOT NULL CHECK (qty &gt; 0),
-  status TEXT NOT NULL CHECK (status IN ('HELD','CONFIRMED','RELEASED')),
-  updated_at TIMESTAMPTZ DEFAULT now()
+  status TEXT NOT NULL
+    CHECK (status IN ('HELD','CONFIRMED','RELEASED'))
 );
 
--- payments_db &amp; shipping_db (Unique Saga Guard)
+-- payments_db and shipping_db
 CREATE TABLE payments (
-  payment_id TEXT PRIMARY KEY, saga_id TEXT UNIQUE NOT NULL,
+  payment_id TEXT PRIMARY KEY,
+  saga_id TEXT UNIQUE NOT NULL,
   user_id TEXT NOT NULL, amount NUMERIC(10,2) NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('CHARGED','REFUNDED'))
+  status TEXT NOT NULL
+    CHECK (status IN ('CHARGED','REFUNDED'))
 );
 CREATE TABLE shipments (
-  shipment_id TEXT PRIMARY KEY, saga_id TEXT UNIQUE NOT NULL,
+  shipment_id TEXT PRIMARY KEY,
+  saga_id TEXT UNIQUE NOT NULL,
   sku TEXT NOT NULL, qty INT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('SCHEDULED','CANCELLED'))
+  status TEXT NOT NULL
+    CHECK (status IN ('SCHEDULED','CANCELLED'))
 );</pre>
 
-<h3>E. Simulated 3% Payment Gateway Timeout</h3>
-<p>In <code>services/payment/main.py</code>, <code>PAYMENT_TIMEOUT_RATE=0.03</code> randomly injects either <code>timeout_before_charge</code> or the adversarial <code>timeout_after_charge</code> (which commits the charge inside <code>payments_db</code> and commits the idempotency record <em>before</em> sleeping and raising HTTP <code>504</code>). The orchestrator handles <code>504</code>/timeouts by entering <code>PAYMENT_UNCERTAIN</code> and calling <code>GET /payments/by-saga/{{saga_id}}</code> before retrying up to twice with the same <code>Idempotency-Key</code> or releasing inventory.</p>
+<h3>E. Handling 3% ambiguous payment timeouts</h3>
+<p>In services/payment/main.py, setting PAYMENT_TIMEOUT_RATE=0.03 randomly triggers either timeout_before_charge or timeout_after_charge. In timeout_after_charge, the service commits the charge inside payments_db and writes the idempotency record first, then pauses 250 ms and raises HTTP 504. Instead of blindly refunding or starting a fresh charge, the orchestrator moves to PAYMENT_UNCERTAIN and runs RECONCILE_PAYMENT, which queries GET /payments/by-saga/{{saga_id}}. If the charge already committed, the saga continues smoothly to shipping; otherwise, it retries with the exact same Idempotency-Key.</p>
 
-<h3>F. Choreography Event Protocol &amp; Compensation Path</h3>
-<p>In the Choreography comparison path (<code>POST /choreography/checkout</code>), no central outbox coordinates downstream calls after the initial <code>CHOREO_STARTED</code> record:</p>
-<ol>
-  <li><code>Orchestrator &rarr; Inventory (/events/order-created)</code>: Reserves semantic lock; on insufficient stock emits <code>FAILED</code> to <code>/events/order-result</code>.</li>
-  <li><code>Inventory &rarr; Payment (/events/inventory-reserved)</code>: Attempts idempotent charge with up to 3 local reconciliation checks on <code>504</code> timeout; on decline calls <code>Inventory /release</code> and notifies <code>COMPENSATED</code>.</li>
-  <li><code>Payment &rarr; Shipping (/events/payment-charged)</code>: Schedules shipment inside AZ-2 (0.75 ms RTT), calls <code>Inventory /confirm</code>, and notifies <code>COMPLETED</code>. If Shipping fails, it compensates backward via <code>Payment /refund</code> and <code>Inventory /release</code>.</li>
-</ol>
+<h3>F. Choreography variant for comparison</h3>
+<p>To compare orchestration against choreography under the same network conditions, we added peer-to-peer event endpoints behind POST /choreography/checkout. After recording CHOREO_STARTED, the orchestrator sends an order-created event to Inventory, which forwards inventory-reserved to Payment, which forwards payment-charged to Shipping inside AZ-2, before Shipping confirms Inventory and notifies the Order service.</p>
 
-<h2>IV. Orchestration vs. Choreography Design Analysis</h2>
-<p>To satisfy Topic 1's architectural comparison requirement, we implemented an event-driven <strong>Choreography</strong> flow (<code>POST /choreography/checkout</code>) across the exact same four containers and databases: <code>OrderCreated &rarr; Inventory (/events/order-created) &rarr; Payment (/events/inventory-reserved) &rarr; Shipping (/events/payment-charged) &rarr; OrderResult</code>.</p>
+<h2>IV. ORCHESTRATION VS. CHOREOGRAPHY COMPARISON</h2>
+
+<p>We ran five rounds of 60 concurrent checkouts on both modes across the 110 ms cross-AZ tc netem link. Table IV summarizes the measured results, and Table V lists why other coordination choices were not picked as our primary design.</p>
+
+<div class="tbl-cap">TABLE IV. ORCHESTRATION VS. CHOREOGRAPHY (110 MS RTT, N = 5)</div>
 <table>
-  <thead><tr><th>Dimension</th><th>Orchestration</th><th>Choreography</th></tr></thead>
+  <thead><tr><th>Metric</th><th>Orchestration</th><th>Choreography</th></tr></thead>
   <tbody>
-    <tr><td><strong>Throughput (110ms RTT)</strong></td><td>11.30 req/s (10.48&ndash;12.12)</td><td><strong>22.10 req/s</strong> (21.05&ndash;23.16)</td></tr>
-    <tr><td><strong>p50 Latency (95% CI)</strong></td><td>1,612.44 ms (1,506&ndash;1,719)</td><td><strong>764.08 ms</strong> (703&ndash;826)</td></tr>
-    <tr><td><strong>p99 Latency (95% CI)</strong></td><td>2,104.79 ms (1,815&ndash;2,395)</td><td><strong>1,177.87 ms</strong> (1,097&ndash;1,259)</td></tr>
-    <tr><td><strong>Crash Recovery</strong></td><td><strong>15/15 recovered on kill</strong></td><td>Fragile (no central log)</td></tr>
-    <tr><td><strong>Double Charges / Oversells</strong></td><td>0 / 0</td><td>0 / 0</td></tr>
-  </tbody>
-</table>
-<p><strong>Trade-Off Verdict:</strong> Choreography achieves 1.96&times; higher throughput and 52.6% lower p50 latency because <code>Payment &rarr; Shipping</code> stays inside AZ-2 (0.75 ms) and skips per-step outbox writes. However, if a service crashes mid-event in Choreography, there is no global coordinator to reconcile <code>PAYMENT_UNCERTAIN</code> or resume compensation. We therefore select <strong>Orchestration</strong> for financial checkouts.</p>
-
-<h3>A. Architectural Alternatives Rejected</h3>
-<table>
-  <thead><tr><th>Alternative Considered</th><th>Strengths</th><th>Why Rejected for CE-439 CEP</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Two-Phase Commit (2PC / XA)</strong></td><td>Strong ACID isolation across DBs</td><td>Blocking protocol under cross-AZ partitions (FLP/CAP); holds locks across 110 ms RTT, collapsing throughput.</td></tr>
-    <tr><td><strong>Managed Engines (Temporal / Step Functions)</strong></td><td>Built-in retries &amp; timers</td><td>Violates CE-439 tool rule prohibiting managed services from replacing the core distributed algorithm.</td></tr>
-    <tr><td><strong>Pure Event Choreography</strong></td><td>Lower hop count &amp; 2&times; faster p50</td><td>No durable global <code>saga_log</code>; mid-flight container crash strands orders without central recovery.</td></tr>
-    <tr><td><strong>Outbox Saga Orchestration (Chosen)</strong></td><td>Exact crash recovery + zero double-billing</td><td>Preserves CP financial invariants per service with full auditability and deterministic recovery.</td></tr>
+    <tr><td>Throughput (95% CI)</td><td>11.30 req/s (10.48-12.12)</td><td>22.10 req/s (21.05-23.16)</td></tr>
+    <tr><td>p50 latency (95% CI)</td><td>1,612.44 ms (1,506-1,719)</td><td>764.08 ms (703-826)</td></tr>
+    <tr><td>p99 latency (95% CI)</td><td>2,104.79 ms (1,815-2,395)</td><td>1,177.87 ms (1,097-1,259)</td></tr>
+    <tr><td>Crash recovery</td><td>15/15 recovered on kill</td><td>No central saga log</td></tr>
+    <tr><td>Double charges / oversells</td><td>0 / 0</td><td>0 / 0</td></tr>
   </tbody>
 </table>
 
-<h2>V. Back-of-Envelope Sizing vs. Measured Gap</h2>
-<p>Before implementation, we sized concurrency via <strong>Little's Law</strong> and an <strong>M/M/c</strong> service-rate approximation:</p>
-<div class="eq">L = &lambda; &middot; W &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; &rho; = &lambda; / (c &middot; &mu;) &lt; 1</div>
-<ul>
-  <li><strong>Same-AZ Baseline Estimate:</strong> At &lambda; = 2,000 req/s and <i>W</i> = 0.05 s, <i>L</i> = 100 concurrent sagas. Each saga writes ~6 ACID transactions across 4 databases (~12,000 SQL TPS aggregate).</li>
-  <li><strong>Cross-AZ Estimate (100 ms RTT):</strong> Across 3 sequential cross-AZ hops (<code>Payment</code>, <code>Shipping</code>, plus reconciliation when triggered; <i>W</i> &approx; 0.35 s), <i>L</i> = 2,000 &times; 0.35 = 700 concurrent in-flight sagas, requiring at least 700 async worker coroutines and pooled DB connections.</li>
-  <li><strong>M/M/c Check:</strong> With a 20-connection DB pool per service (<i>c</i> = 20) and an observed single-worker service time of ~50 ms locally (&mu; = 20 req/s per channel), theoretical single-instance saturation begins at <i>c</i>&mu; = 400 req/s assuming zero row contention, and drops dramatically when all workers contend on one hot row.</li>
-  <li><strong>CAP / PACELC Positioning:</strong> Under network partitions (<code>P</code>), each microservice preserves local <code>CP</code> invariants (<code>CHECK (available_qty &gt;= 0)</code> and <code>UNIQUE (saga_id)</code>) rather than risking oversells or double charges. In normal operation (<code>E</code>), the orchestrator trades latency (<code>L</code>) for durable consistency (<code>C</code>) via outbox writes, whereas Choreography trades recovery guarantees for lower cross-AZ latency.</li>
-</ul>
-<p><strong>Measured vs. Predicted Gap Analysis:</strong> Single-host Docker achieved <strong>13.66 req/s</strong> (same-AZ, <code>p50 = 1,272.53 ms</code>) and <strong>11.31 req/s</strong> (cross-AZ, <code>p50 = 1,623.18 ms</code>). Four measured bottlenecks explain this gap:</p>
-<ol>
-  <li><em>Hot-Row Lock Contention:</em> Every test checkout targeted <code>items WHERE sku='SKU-PHONE'</code>, forcing PostgreSQL row-level <code>UPDATE</code> locks to serialize concurrent reservations one-by-one. Sharding hot flash-sale inventory across <i>K</i> stock buckets (e.g., <code>SKU-PHONE#0..#15</code>) scales concurrency by <i>K</i>&times;.</li>
-  <li><em>Synchronous Disk <code>fsync</code> Across 4 Databases:</em> One orchestrated saga executes 6+ separate ACID commits (<code>orders</code>, <code>reservations</code>, <code>payments</code>, <code>shipments</code>, <code>confirm</code>, plus outbox transitions) on a single shared laptop NVMe/WSL2 virtual disk.</li>
-  <li><em>Single-Process Python Outbox Relay:</em> One <code>uvicorn</code> worker runs HTTP endpoints, OpenTelemetry span batching, and the outbox polling loop across 10 competing containers.</li>
-  <li><em>Index Bloat at 1,002,629 Rows:</em> In <code>verify_1m_scale.py</code>, seeding 1,000,000 historical rows increased live checkout <code>p50</code> to <code>2,678.72 ms</code> (<code>p99 = 9,748.8 ms</code>) because <code>idx_outbox_pending</code> indexed all <code>DONE</code> rows; replacing it with a partial index (<code>CREATE INDEX ... ON outbox(next_attempt_at, id) WHERE status='PENDING'</code>) restores constant-time pending scans.</li>
-</ol>
+<p>Choreography ran roughly twice as fast because Payment and Shipping sit in the same zone (0.75 ms apart) and skip writing outbox transitions back to orders_db. Even so, we chose orchestration for checkout because money and stock must recover automatically if any node dies mid-flight.</p>
 
-<h2>VI. Correctness Proof &amp; 1-Million-Order Evidence</h2>
-<p>To satisfy Mandatory Requirement #5 without relying on informal screenshots, we implemented a 10,120-case property-based proof in <code>tests/test_saga_properties.py</code> using <strong>Hypothesis</strong> plus a 1,000,000-order scale verifier (<code>scripts/verify_1m_scale.py</code>).</p>
+<div class="tbl-cap">TABLE V. ALTERNATIVE DESIGNS CONSIDERED</div>
+<table>
+  <thead><tr><th>Option</th><th>Main strength</th><th>Reason not chosen</th></tr></thead>
+  <tbody>
+    <tr><td>Two-Phase Commit (2PC)</td><td>Strong cross-DB locks</td><td>Blocks when links partition across AZs and stalls at 110 ms RTT.</td></tr>
+    <tr><td>Managed engine (Temporal)</td><td>Built-in timers/retries</td><td>Not allowed by CEP tool rules (algorithm must be built by the team).</td></tr>
+    <tr><td>Event Choreography</td><td>Fewer network hops</td><td>Difficult to recover stuck sagas centrally after a mid-event crash.</td></tr>
+    <tr><td>Outbox Orchestration</td><td>Deterministic recovery</td><td>Chosen: keeps per-service invariants safe and supports startup recovery.</td></tr>
+  </tbody>
+</table>
+
+<h2>V. SIZING ESTIMATES AND MEASURED PERFORMANCE GAP</h2>
+
+<p>Before running benchmarks, we used Little's Law (L = &lambda;W) and an M/M/c model (&rho; = &lambda; / c&mu;) to estimate concurrency. At our target arrival rate of &lambda; = 2,000 checkouts/s and an assumed same-AZ average latency of W = 0.05 s, concurrency is L = 100 active sagas (~12,000 SQL TPS across four databases). Across a 100 ms cross-AZ link with three sequential RPCs (W &approx; 0.35 s), expected in-flight concurrency rises to L = 2,000 x 0.35 = 700 sagas. With a 20-connection pool per service (c = 20) and ~50 ms local service work (&mu; = 20 req/s per channel), a single instance hits c&mu; = 400 req/s even before counting row locks.</p>
+<p>In actual single-laptop Docker runs, throughput measured 13.66 req/s in the same-AZ baseline (p50 = 1,272.53 ms) and 11.31 req/s across the 110 ms link (p50 = 1,623.18 ms). Four real bottlenecks caused this gap between theory and laptop measurements. First, every test order updated the exact same SKU-PHONE row in inventory_db, forcing PostgreSQL row locks to serialize concurrent buyers one at a time; sharding hot inventory across multiple SKU buckets would remove that bottleneck. Second, each saga commits six or more synchronous fsync transactions across four separate Postgres containers sharing one laptop disk. Third, one Python uvicorn process handled HTTP serving, span export, and outbox polling while ten containers competed for CPU. Fourth, when we seeded 1,000,000 historical rows into orders_db (reach 1,002,629 rows) in scripts/verify_1m_scale.py, live p50 latency rose to 2,678.72 ms (p99 = 9,748.8 ms) because idx_outbox_pending indexed completed DONE rows alongside PENDING ones; switching to a partial index (WHERE status='PENDING') keeps pending scans constant-time.</p>
+
+<h2>VI. CORRECTNESS PROOF AND SCALE EVIDENCE</h2>
+
+<p>To verify correctness beyond manual test runs, we wrote a property-based test suite in tests/test_saga_properties.py using Hypothesis along with a 1,000,000-order scale verifier in scripts/verify_1m_scale.py. Table VI reports the exact test counts and results.</p>
+
+<div class="tbl-cap span-all">TABLE VI. CORRECTNESS AND 1-MILLION-ORDER VERIFICATION RESULTS</div>
 <table class="span-all">
-  <thead><tr><th>Verification Suite</th><th>Cases / Scale</th><th>Injected Faults</th><th>Result</th></tr></thead>
+  <thead><tr><th style="width:26%">Test suite</th><th style="width:16%">Scale</th><th style="width:34%">Faults injected</th><th style="width:24%">Observed result</th></tr></thead>
   <tbody>
-    <tr><td><code>test_adversarial_saga_invariants</code></td><td><strong>10,000 examples</strong></td><td>Random concurrency, key collisions, 50&times; replays, mid-step crashes, 3% timeouts</td><td><strong>10,000 passed, 0 failed</strong> (170.05 s)</td></tr>
-    <tr><td><code>test_viva_crash_and_50x_replay_invariant</code></td><td><strong>120 exhaustive</strong></td><td>Crash between Payment &amp; Inventory + 50&times; replay across all fault modes</td><td><strong>120 passed, 0 failed</strong> (0.36 s)</td></tr>
-    <tr><td><code>verify_1m_scale.py</code> (Part A)</td><td><strong>1,000,000 orders</strong></td><td>3% ambiguous timeouts (18,060 reconciled), 5% duplicates, 0.5% ship fails</td><td><strong>0 double charges, 0 oversells</strong> (0.86 s)</td></tr>
-    <tr><td><code>verify_1m_scale.py</code> (Part B)</td><td><strong>1,002,629 DB rows</strong></td><td>45 live HTTP checkouts against 1M-row <code>orders</code> &amp; <code>outbox</code> tables</td><td><code>p50=2,678.7 ms</code>, 0 errors</td></tr>
+    <tr><td>test_adversarial_saga_invariants</td><td>10,000 cases</td><td>Concurrent buyers, duplicate keys, 50x step replays, crashes, 3% timeouts</td><td>10,000 passed, 0 failed (170.05 s)</td></tr>
+    <tr><td>test_viva_crash_and_50x_replay_invariant</td><td>120 cases</td><td>Crash between Payment and Inventory plus 50x replay across all modes</td><td>120 passed, 0 failed (0.36 s)</td></tr>
+    <tr><td>verify_1m_scale.py (Part A)</td><td>1,000,000 orders</td><td>3% timeouts (18,060 reconciled), 5% duplicates, 0.5% shipping fails</td><td>0 double charges, 0 oversells (0.86 s)</td></tr>
+    <tr><td>verify_1m_scale.py (Part B)</td><td>1,002,629 rows</td><td>45 live HTTP checkouts against 1M-row orders and outbox tables</td><td>p50 = 2,678.72 ms, 0 errors</td></tr>
   </tbody>
 </table>
-<p>Every run verified five invariants: (1) physical payment inserts per saga &le; 1; (2) <code>available_qty + reserved_qty + confirmed_qty == initial_stock</code>; (3) <code>reserved_qty == 0</code> at quiescence (no leaked semantic locks); (4) atomic consistency across Order/Payment/Inventory/Shipping; and (5) zero stuck sagas after crash recovery.</p>
 
-<h2>VII. Fault-Injection Campaign &amp; Statistical Results</h2>
-<p>Following Mandatory Requirement #6, <code>scripts/run_campaign.py</code> executed <strong>6 distinct fault types</strong> plus baseline and Orchestration/Choreography comparisons, running <strong>5 trials per scenario</strong> (45 live runs total) and verifying database invariants via <code>scripts/check_invariants.py</code> after every scenario. Ninety-five percent confidence intervals use Student's <i>t</i>-distribution (<i>df</i> = 4, <i>t</i><sub>0.025, 4</sub> = 2.7764).</p>
+<p>After every randomized step and at the end of every run, the suite asserted five invariants: physical charge inserts per saga stay at most 1; available_qty + reserved_qty + confirmed_qty always equals initial stock; reserved_qty returns to zero when idle; order, payment, inventory, and shipment statuses agree; and no sagas remain stuck in intermediate states.</p>
+
+<h2>VII. FAULT-INJECTION CAMPAIGN RESULTS</h2>
+
+<p>We ran six distinct fault types plus a same-AZ baseline and the orchestration-versus-choreography comparison using scripts/run_campaign.py. Each scenario ran five times (45 runs total), and scripts/check_invariants.py queried PostgreSQL directly after each scenario to verify zero double charges and zero negative stock. Confidence intervals use Student's t-distribution for df = 4 (t = 2.7764). Fig. 3 and Table VII present all measured percentiles and throughput ranges.</p>
 
 <div class="fig span-all">
   {campaign_svg}
-  <div class="fig-cap"><strong>Fig. 3.</strong> Empirical p50 and p99 latencies and throughput across all 9 benchmark scenarios (mean of <i>n</i> = 5 runs per scenario). Zero double charges and zero oversells were recorded across all 45 runs.</div>
+  <div class="fig-cap">Fig. 3. Measured p50 and p99 latencies and throughput across all 9 benchmark scenarios (mean of n = 5 runs each).</div>
 </div>
 
+<div class="tbl-cap span-all">TABLE VII. FAULT-INJECTION CAMPAIGN RESULTS (5 RUNS PER SCENARIO, 95% CI)</div>
 <table class="span-all">
   <thead>
     <tr>
-      <th>Scenario (5 Runs Each)</th>
-      <th>p50 ms (95% CI)</th>
-      <th>p99 ms (95% CI)</th>
-      <th>p99.9 ms</th>
-      <th>Throughput req/s (95% CI)</th>
-      <th>Double Charges / Oversells</th>
+      <th style="width:29%">Scenario</th>
+      <th style="width:17%">p50 ms (95% CI)</th>
+      <th style="width:17%">p99 ms (95% CI)</th>
+      <th style="width:9%">p99.9 ms</th>
+      <th style="width:17%">Throughput req/s (95% CI)</th>
+      <th style="width:11%">Double / oversells</th>
     </tr>
   </thead>
   <tbody>
@@ -627,185 +613,118 @@ CREATE TABLE shipments (
   </tbody>
 </table>
 
-<h3>A. Hidden Viva Fault Execution (Crash + 50&times; Replay)</h3>
-<p>To prove resilience against the hidden viva fault (killing the orchestrator between Payment and Inventory and replaying a duplicated message 50 times), we verified both automated campaign runs and live interactive steps:</p>
-<ol>
-  <li>In <code>verify_phase2.py</code> Test 7, header <code>X-Crash-After-Step: CHARGE_PAYMENT</code> forces <code>os._exit(1)</code> immediately after <code>payment/charge</code> commits. Upon <code>docker compose start orchestrator</code>, <code>recover_on_startup()</code> detects the <code>PAYMENT_CHARGED</code> order lacking a pending outbox row, logs <code>CRASH_RECOVERY_RESUMED</code>, schedules shipping, confirms inventory, and transitions to <code>COMPLETED</code>.</li>
-  <li>In Scenario 4 (<code>4_fault_orchestrator_kill_recovery</code>), 15 concurrent sagas were launched across the 110 ms cross-AZ link and <code>docker compose kill orchestrator</code> terminated the container 180 ms into execution. After restart, <strong>15/15</strong> sagas recovered cleanly to <code>COMPLETED</code>.</li>
-  <li>In Scenario 5 (<code>5_fault_50x_duplicate_replay_storm</code>) and live AWS dashboard tests, 50 concurrent duplicate <code>POST /checkout</code> requests sharing one <code>Idempotency-Key</code> returned the exact same <code>saga_id</code> and <code>payment_id</code> (49 cached replays) at <strong>78.02 req/s</strong> with <strong>0 duplicate charges</strong> and <strong>0 double stock decrements</strong>.</li>
-</ol>
+<h3>A. Hidden viva fault: crash plus 50x duplicate replay</h3>
+<p>In Scenario 4, we launched 15 concurrent sagas across the 110 ms cross-AZ link and ran docker compose kill orchestrator 180 ms later while sagas were mid-flight between Payment and Inventory. After restarting the orchestrator container, startup recovery resumed all 15 of 15 orders to COMPLETED. In Scenario 5, sending 50 concurrent duplicate replays for each order achieved 78.02 req/s via cached idempotency responses with zero duplicate charges. In verify_phase2.py Test 7, injecting X-Crash-After-Step: CHARGE_PAYMENT also forced an immediate os._exit(1) after billing and verified complete recovery on restart.</p>
 
-<h3>B. Detailed Scenario-by-Scenario Fault Analysis</h3>
-<ul>
-  <li><strong>Cross-AZ Latency (<code>tc netem 55ms&plusmn;10ms</code>):</strong> Adding 110 ms RTT per inter-AZ hop increased p50 from 1,272.53 ms to 1,623.18 ms (+350 ms across 3 cross-AZ round trips), closely matching our Phase 0 350 ms cross-AZ prediction.</li>
-  <li><strong>5% Cross-AZ Packet Loss:</strong> TCP retransmissions and outbox exponential backoff reduced throughput from 11.31 to 4.53 req/s and raised p99 to 5,538.14 ms, while preserving 100% completion (50/50 ok per run) and zero financial anomalies.</li>
-  <li><strong>Ambiguous Payment Timeouts:</strong> Injecting <code>timeout_after_charge</code> on 20% of checkouts (10&times; higher than the brief's 3% rate) dropped throughput to 7.56 req/s due to the 250 ms simulated stall + reconciliation lookup, yet <code>RECONCILE_PAYMENT</code> safely recovered every charged transaction without a second charge.</li>
-  <li><strong>20&times; Load Spike:</strong> Bursting 160 requests across 40 concurrent workers raised queue depth (Little's Law <i>L</i>), pushing p50 to 3,198.10 ms and p99 to 3,993.72 ms without dropping requests or breaking stock conservation.</li>
-</ul>
+<h3>B. Behavior under packet loss, timeouts, and load spikes</h3>
+<p>Adding 110 ms cross-AZ delay raised p50 by roughly 350 ms (1,272.53 ms to 1,623.18 ms), matching the three inter-AZ hops. Adding 5% packet loss reduced throughput from 11.31 to 4.53 req/s and pushed p99 to 5,538.14 ms due to TCP retransmissions and outbox backoff, yet every request finished cleanly. Injecting timeout_after_charge on 20% of requests (well above the 3% brief rate) lowered throughput to 7.56 req/s while safely reconciling all charged orders. Bursting 160 orders across 40 workers in Scenario 6 increased queue latency (p50 = 3,198.10 ms) without dropping stock invariants.</p>
 
-<h2>VIII. Observability, Live Dashboard &amp; AWS Cloud Deployment</h2>
-<p>All four services export OpenTelemetry spans to Jaeger (<code>:4318</code>), Prometheus histograms to <code>/metrics</code> (<code>:9090</code>), and structured JSON logs with <code>trace_id</code>/<code>span_id</code>. Crucially, the orchestrator injects W3C <code>traceparent</code> context into the PostgreSQL <code>outbox</code> JSON payload (<code>_trace</code>) so asynchronous background recovery preserves end-to-end distributed traces.</p>
-<ul>
-  <li><strong>Four-Service Failure Trace (Mandatory #7):</strong> Verified Jaeger trace <code>1ce4c8b0a300595a0be17a766fc0e1cc</code> spanning <strong>34 spans</strong> across <code>orchestrator</code>, <code>inventory</code>, <code>payment</code>, and <code>shipping</code> during an injected shipping failure + refund + stock release compensation.</li>
-  <li><strong>Cross-AZ <code>tc netem</code> Verification:</strong> <code>ping</code> from <code>orchestrator</code> (AZ-1) to <code>payment</code> (AZ-2) measured <strong>107&ndash;118 ms</strong> steady RTT (avg 141.9 ms with initial ARP), compared to <strong>0.753 ms</strong> intra-AZ RTT to <code>inventory</code>.</li>
-</ul>
+<h2>VIII. OBSERVABILITY AND AWS DEPLOYMENT</h2>
+
+<p>All four services export OpenTelemetry spans to Jaeger (:4318), expose Prometheus metrics at /metrics (:9090), and write structured JSON logs. Because outbox steps run asynchronously in background tasks, the orchestrator saves the W3C traceparent header inside each outbox row (_trace) so Jaeger connects the HTTP request and every downstream compensation step into one trace. Running scripts/verify_phase3.py captured trace 1ce4c8b0a300595a0be17a766fc0e1cc with 34 spans crossing orchestrator, inventory, payment, and shipping during a shipping failure and refund rollback. Steady cross-AZ ping RTT measured 107 to 118 ms against 0.753 ms within AZ-1.</p>
 
 <div class="fig span-all">
-  <img src="{docker_img}" alt="Docker Compose 10-container stack" style="max-height:310px;width:auto;"/>
-  <div class="fig-cap"><strong>Fig. 4.</strong> Running 10-container stack in Docker (4 isolated PostgreSQL DBs, 4 FastAPI microservices, Prometheus, and Jaeger).</div>
+  <img src="{docker_img}" alt="Docker Desktop 10-container stack" style="max-height:285px;width:auto;"/>
+  <div class="fig-cap">Fig. 4. Docker Desktop view of the running 10-container stack (four PostgreSQL databases, four FastAPI microservices, Prometheus, and Jaeger).</div>
 </div>
 
 <div class="fig span-all">
-  <img src="{aws_img}" alt="Live AWS EC2 Saga Flash-Sale Console" style="max-height:310px;width:auto;"/>
-  <div class="fig-cap"><strong>Fig. 5.</strong> Live Saga Flash-Sale Web Console deployed on AWS EC2 Free Tier (<code>http://13.60.64.152:8000/</code>), showing 33 live orders (27 completed, 6 compensated), 0 locked/stuck sagas, and 0 double charges.</div>
+  <img src="{aws_img}" alt="Live AWS EC2 Saga Flash-Sale Console" style="max-height:285px;width:auto;"/>
+  <div class="fig-cap">Fig. 5. Live Saga Flash-Sale Web Console running on AWS EC2 Free Tier (13.60.64.152:8000), displaying 33 processed orders (27 completed, 6 compensated), 0 stuck orders, and 0 double charges.</div>
 </div>
 
 <div class="fig span-all">
-  <img src="{orders_img}" alt="Live orders_db Saga Outcomes" style="max-height:310px;width:auto;"/>
-  <div class="fig-cap"><strong>Fig. 6.</strong> Live <code>orders_db</code> saga table from AWS EC2 displaying both <code>COMPLETED</code> checkouts (with Payment &amp; Shipment IDs) and cleanly <code>COMPENSATED</code> rollbacks (with Shipment ID = <code>-</code>).</div>
+  <img src="{orders_img}" alt="Live orders_db table on AWS EC2" style="max-height:285px;width:auto;"/>
+  <div class="fig-cap">Fig. 6. Recent sagas from orders_db on AWS EC2 showing completed orders alongside compensated rollbacks (no shipment created).</div>
 </div>
 
-<h3>A. Prometheus Histograms &amp; Structured JSON Log Samples</h3>
-<p>Every service exposes <code>/metrics</code> scraped every 5 s by Prometheus using 14 histogram buckets (<code>0.005s</code> to <code>5.0s</code>) to compute exact p50, p99, and p99.9 quantiles via PromQL (<code>histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[1m])) by (le, service))</code>). Simultaneously, <code>JsonFormatter</code> in <code>services/common/telemetry.py</code> correlates every log entry with its active OpenTelemetry span:</p>
-<pre>{{"ts": "2026-12-12T13:37:59", "level": "INFO", "service": "orchestrator",
- "msg": "http_request", "method": "POST", "path": "/checkout",
- "status": 502, "latency_ms": 837.95,
+<p>When we first opened the dashboard over plain HTTP on our AWS public IP, clicking the fault buttons did nothing because Chrome disables crypto.randomUUID() on non-HTTPS remote origins. We replaced that call with a plain-HTTP fallback ID generator in services/orchestrator/ui.py and updated our scripts to use docker compose service names rather than folder-specific container names. Fig. 4 shows the local Docker stack, Figs. 5 and 6 show the live AWS EC2 web console and orders_db records, and Fig. 7 shows the EC2 t3.micro instance cleanly stopped after testing so no ongoing charges accrue.</p>
+
+<div class="fig span-all">
+  <img src="{stopped_img}" alt="AWS EC2 instance stopped cleanly" style="max-height:240px;width:auto;"/>
+  <div class="fig-cap">Fig. 7. AWS EC2 Console confirming instance ce439-saga-cep (t3.micro, eu-north-1b) stopped cleanly after live testing to protect Free-Tier credits.</div>
+</div>
+
+<h3>A. Sample structured log</h3>
+<p>Prometheus scrapes 14 histogram buckets (0.005 s to 5.0 s) every 5 seconds for PromQL quantile queries, while JsonFormatter records each request alongside its trace ID:</p>
+<pre>{{"ts": "2026-12-12T13:37:59", "level": "INFO",
+ "service": "orchestrator", "msg": "http_request",
+ "method": "POST", "path": "/checkout", "status": 502,
+ "latency_ms": 837.95,
  "trace_id": "1ce4c8b0a300595a0be17a766fc0e1cc"}}</pre>
 
-<h2>IX. Cloud Cost Analysis (Mandatory Requirement #8)</h2>
-<p>To strictly obey the <strong>&lt; USD 40</strong> cost ceiling while protecting student AWS Free-Tier credits, we configured a $0 Zero-Spend AWS Budget alarm and deployed via <code>scripts/aws_setup.sh</code> onto an AWS <strong><code>t3.micro</code> Free-Tier</strong> EC2 instance (with an automated 2 GB swapfile to support all 10 containers in 1 GB RAM).</p>
+<h2>IX. COST, ETHICS, AND SUSTAINABILITY</h2>
+
+<h3>A. Cloud cost and cost per million requests</h3>
+<p>To keep spending strictly under USD 40 and avoid cutting into account credits, we created a zero-spend AWS Budget alert and deployed on an AWS EC2 t3.micro Free-Tier instance (using an automated 2 GB swapfile in scripts/aws_setup.sh so all ten containers fit inside 1 GB RAM). Table VIII lists actual spend ($0.00) alongside equivalent on-demand cost per 1,000,000 requests based on our measured throughput.</p>
+
+<div class="tbl-cap">TABLE VIII. CLOUD SPEND AND COST PER 1M REQUESTS</div>
 <table>
-  <thead><tr><th>Environment / Mode</th><th>Hourly Rate</th><th>Time for 1M Requests</th><th>Cost / 1M Req</th><th>Actual Project Spend</th></tr></thead>
+  <thead><tr><th style="width:26%">Environment</th><th style="width:20%">Hourly rate</th><th style="width:22%">Time / 1M req</th><th style="width:15%">Cost / 1M</th><th style="width:17%">Actual spend</th></tr></thead>
   <tbody>
-    <tr><td>Local Docker (Windows/WSL2)</td><td>$0.00/hr</td><td>&mdash;</td><td>$0.00</td><td><strong>$0.00</strong></td></tr>
-    <tr><td>AWS EC2 <code>t3.micro</code> (Free Tier)</td><td>$0.00/hr (750h free)</td><td>12.57 hrs (Choreo)</td><td><strong>$0.00</strong></td><td><strong>$0.00</strong></td></tr>
-    <tr><td>AWS <code>t3.micro</code> On-Demand Equiv.</td><td>$0.0104/hr</td><td>12.57 hrs (Choreo)</td><td><strong>$0.13</strong></td><td>&mdash;</td></tr>
-    <tr><td>AWS <code>t3.medium</code> (Orchestration)</td><td>$0.0416/hr</td><td>24.58 hrs (11.3 rps)</td><td><strong>$1.02</strong></td><td>$0.00 (not used)</td></tr>
-    <tr><td>AWS <code>t3.medium</code> (Choreography)</td><td>$0.0416/hr</td><td>12.57 hrs (22.1 rps)</td><td><strong>$0.52</strong></td><td>$0.00 (not used)</td></tr>
-  </tbody>
-</table>
-<p>Actual total project cloud expenditure was <strong>$0.00 USD</strong> (100% within the $40 ceiling).</p>
-
-<h2>X. Ethical, Legal, Environmental &amp; Sustainability Impact</h2>
-<ul>
-  <li><strong>Ethical Impact (Financial Fairness):</strong> Unhandled payment retries during flash sales cause silent double charges that disproportionately harm lower-income consumers through overdraft penalties and multi-day bank holds. Enforcing database-backed <code>idempotency_keys</code> and <code>PAYMENT_UNCERTAIN</code> lookup eliminates unfair billing.</li>
-  <li><strong>Legal &amp; Regulatory Compliance (PCI-DSS &amp; GDPR):</strong> The Payment service stores only opaque <code>payment_id</code> tokens rather than raw PAN/CVV card data, minimizing PCI-DSS audit scope. Durable <code>saga_log</code> entries satisfy financial dispute auditability while isolating <code>user_id</code> columns so records can be pseudonymized under GDPR Article 17 (Right to Erasure).</li>
-  <li><strong>Environmental Sustainability:</strong> Under 5% packet loss or 50&times; replay storms, naive retry loops amplify CPU and network energy waste. Our exponential outbox backoff (<code>min(0.1 &times; 2^attempts, 2.0)</code>) and O(1) advisory-locked idempotency short-circuiting curb retry-storm power consumption.</li>
-</ul>
-
-<h2>XI. Team Contributions &amp; AI-Use Declaration</h2>
-
-<h3>A. Team Member Contributions &amp; Git Artifacts</h3>
-<p>All code, container definitions, fault scripts, correctness tests, and live AWS deployments are tracked in Git (<code>11</code> commits on <code>main</code>, from <code>a963ffd</code> to <code>8161fec</code>):</p>
-<table>
-  <thead><tr><th>Team Member</th><th>Primary Modules Owned</th><th>Verification &amp; Artefacts</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Suleman Razzaq</strong></td><td><code>services/orchestrator/main.py</code>, <code>ui.py</code>, <code>scripts/aws_setup.sh</code></td><td>Transactional Outbox, Crash Recovery, Live Web Console, AWS EC2 Free-Tier Deploy</td></tr>
-    <tr><td><strong>Muzamil Rehman</strong></td><td><code>services/inventory/main.py</code>, <code>payment/main.py</code>, <code>shipping/main.py</code>, <code>idempotency.py</code></td><td>Semantic Locks, 3% Ambiguous Timeout Simulator, ACID Idempotency Helper</td></tr>
-    <tr><td><strong>Ali Husnain</strong></td><td><code>scripts/netem.py</code>, <code>telemetry.py</code>, <code>tests/test_saga_properties.py</code>, <code>run_campaign.py</code></td><td>2-AZ <code>tc netem</code>, Jaeger/Prometheus, 10,120 Hypothesis Cases, 45-Run Fault Campaign</td></tr>
+    <tr><td>Local Docker (Windows)</td><td>$0.00/hr</td><td>-</td><td>$0.00</td><td>$0.00</td></tr>
+    <tr><td>AWS t3.micro (Free Tier)</td><td>$0.00/hr</td><td>12.57 hrs (Choreo)</td><td>$0.00</td><td>$0.00</td></tr>
+    <tr><td>AWS t3.micro (On-demand)</td><td>$0.0104/hr</td><td>12.57 hrs (Choreo)</td><td>$0.13</td><td>-</td></tr>
+    <tr><td>AWS t3.medium (Orch.)</td><td>$0.0416/hr</td><td>24.58 hrs (11.3 rps)</td><td>$1.02</td><td>$0.00</td></tr>
+    <tr><td>AWS t3.medium (Choreo.)</td><td>$0.0416/hr</td><td>12.57 hrs (22.1 rps)</td><td>$0.52</td><td>$0.00</td></tr>
   </tbody>
 </table>
 
-<h3>B. AI-Use Declaration (Mandatory Deliverable)</h3>
-<p>In accordance with CE-439 academic integrity guidelines, the team declares that an AI coding assistant (Antigravity / Google Gemini) was used as a pair-programming and documentation aid for scaffolding FastAPI boilerplate, debugging Docker/WSL2 and plain-HTTP browser compatibility issues (<code>crypto.randomUUID()</code> fallback), structuring the Hypothesis test harness, and formatting this IEEE report. All core distributed engineering decisions (failure model, SLOs, Little's Law sizing, custom SQL semantic locks, outbox crash recovery, and live AWS EC2 deployment) were reviewed, executed, fault-tested, and verified directly by the team members, who take full technical responsibility for every line of code and all empirical measurements reported herein.</p>
+<h3>B. Ethical, legal, and environmental impact</h3>
+<p>Double charges during flash sales create real financial hardship, especially for customers using debit cards with overdraft fees. Storing idempotency keys atomically with payments prevents duplicate billing by design. From a legal and privacy angle, payments_db holds opaque payment_id tokens rather than card numbers (minimizing PCI-DSS scope), while user_id fields can be anonymized in saga_log for GDPR erasure compliance without breaking order accounting. Environmentally, unchecked retry loops during packet loss waste CPU cycles and electricity; exponential outbox backoff (capped at 2.0 s) and cached idempotency replies prevent retry-storm energy spikes.</p>
 
-<h2>XII. Conclusion &amp; Future Work</h2>
-<p>We successfully designed, built, broke, and proved an exactly-once Saga checkout system across four microservices and databases under adversarial faults. Across 10,120 Hypothesis schedules, 1,000,000 simulated orders, 45 live fault-injected Docker runs with 95% confidence intervals, and live AWS EC2 verification, the system maintained <strong>0 double charges</strong> and <strong>0 oversells</strong> at <strong>$0.00</strong> actual cloud spend. Future horizontal scaling beyond single-node IOPS bounds requires sharding hot SKU inventory buckets across multiple rows and replacing the single-process outbox poller with partitioned workers and partial SQL indexes (<code>WHERE status='PENDING'</code>).</p>
+<h2>X. CONCLUSION AND TEAM CONTRIBUTIONS</h2>
 
-<h2>Appendix A: One-Command Reproducibility &amp; Viva Fault Runbook</h2>
-<p>All experiments, property tests, and live fault demonstrations reproduce deterministically from the project root:</p>
-<pre># 1. Start 10-container 2-AZ stack &amp; apply 110ms cross-AZ RTT
-docker compose up -d --build
+<p>We built, broke, and verified an exactly-once Saga checkout system across four microservices and four PostgreSQL databases. Across 10,120 Hypothesis cases, 1,000,000 simulated orders, 45 live fault-injection runs, and a live AWS EC2 Free-Tier deployment, the system maintained zero double charges and zero oversold units at $0.00 actual cloud spend. Scaling from single-host speeds toward 2,000 checkouts/s in future work would mainly require sharding hot SKU stock across multiple rows, replacing the single outbox loop with partitioned workers, and indexing only PENDING outbox rows.</p>
+
+<div class="tbl-cap">TABLE IX. TEAM MEMBER CONTRIBUTIONS</div>
+<table>
+  <thead><tr><th style="width:26%">Member</th><th style="width:36%">Modules owned</th><th style="width:38%">Verification and deliverables</th></tr></thead>
+  <tbody>
+    <tr><td>Suleman Razzaq (233013)</td><td>orchestrator/main.py, ui.py, aws_setup.sh</td><td>Outbox relay, crash recovery, live web dashboard, AWS Free-Tier deploy</td></tr>
+    <tr><td>Muzamil Rehman (230663)</td><td>inventory/main.py, payment/main.py, shipping/main.py, idempotency.py</td><td>Semantic locks, 3% ambiguous timeout simulator, ACID idempotency helper</td></tr>
+    <tr><td>Ali Husnain (230601)</td><td>netem.py, telemetry.py, test_saga_properties.py, run_campaign.py</td><td>2-AZ tc netem, Jaeger/Prometheus, 10,120 Hypothesis cases, 45-run fault campaign</td></tr>
+  </tbody>
+</table>
+
+<h3>AI-use declaration</h3>
+<p>As required by course rules, we declare that we used an AI coding assistant (Antigravity / Google Gemini) as a pair-programming and formatting aid while writing FastAPI endpoints, debugging Docker/WSL2 and plain-HTTP browser issues, structuring the Hypothesis test suite, and preparing this PDF report. All failure-model choices, sizing calculations, SQL constraints, fault campaigns, and AWS deployments were executed and verified directly by the team.</p>
+
+<h2>APPENDIX A: REPRODUCIBILITY AND COMPLIANCE</h2>
+<p>Every experiment reproduces from the repository root using the commands below, and Table X maps each mandatory CE-439 requirement to its artifact in the repository.</p>
+<pre>docker compose up -d --build
 python scripts/netem.py apply 55 10 0
-
-# 2. Run Phase 2 live fault suite (50x replay, 3% timeout, compensation, crash recovery)
 python scripts/verify_phase2.py
 python scripts/check_invariants.py
-
-# 3. Run Phase 3 observability check (4-service Jaeger failure trace + Prometheus)
 python scripts/verify_phase3.py
-
-# 4. Run Phase 4 Hypothesis proof (10,120 generated cases)
-docker compose run --rm --no-deps --entrypoint pytest orchestrator -v --hypothesis-show-statistics
-
-# 5. Run Phase 5 fault campaign (6 fault types x 5 runs + Choreography comparison)
+docker compose run --rm --no-deps --entrypoint pytest \
+  orchestrator -v --hypothesis-show-statistics
 python scripts/run_campaign.py
-
-# 6. Run 1,000,000-order scale &amp; DB index check
 python scripts/verify_1m_scale.py</pre>
 
-<h2>Appendix B: Complete Mandatory Requirements Compliance Matrix</h2>
-<table>
-  <thead><tr><th>#</th><th>CE-439 Mandatory Requirement</th><th>Implemented Evidence in Repository</th></tr></thead>
-  <tbody>
-    <tr><td>1</td><td>&ge; 5 nodes across &ge; 2 AZs with 80&ndash;150 ms <code>tc netem</code> RTT</td><td>10 containers across <code>az1_net</code> &amp; <code>az2_net</code>; 107&ndash;118 ms steady RTT (<code>scripts/netem.py</code>)</td></tr>
-    <tr><td>2</td><td>Written failure model (tolerated vs. outside model, &plusmn;500 ms skew)</td><td>Section II-A &amp; <code>docs/00-design-and-sizing.md</code></td></tr>
-    <tr><td>3</td><td>SLOs (p50, p99, p99.9, throughput, availability) &amp; monthly error budget</td><td>Section II-B (43.2 min/month at 99.9% SLO)</td></tr>
-    <tr><td>4</td><td>Little's Law / M/M/c sizing before coding + measured gap explanation</td><td>Section V (100&ndash;700 in-flight estimate vs. 11.31&ndash;13.66 req/s single-host)</td></tr>
-    <tr><td>5</td><td>Correctness proof (&ge; 10,000 property-based cases)</td><td><code>tests/test_saga_properties.py</code> (10,120 passing cases, 0 failures)</td></tr>
-    <tr><td>6</td><td>&ge; 6 fault types &times; &ge; 5 runs with percentiles &amp; 95% CIs</td><td><code>scripts/run_campaign.py</code> (45 runs, <code>results/campaign_summary.csv</code>)</td></tr>
-    <tr><td>7</td><td>Prometheus, JSON logs &amp; OpenTelemetry trace across &ge; 3 services on failure</td><td>Jaeger trace <code>1ce4c8b0a300595a0be17a766fc0e1cc</code> (34 spans, 4 services)</td></tr>
-    <tr><td>8</td><td>Cost ceiling &lt; USD 40 + actual spend &amp; cost per 1M requests</td><td>$0.00 actual spend (local + AWS <code>t3.micro</code>); $0.13&ndash;$1.02 / 1M equiv.</td></tr>
-  </tbody>
-</table>
-
-<h2>Appendix C: Property-Based Invariant Model &amp; Live API Surface</h2>
-<p>To prevent double-counting or stale assumptions in correctness verification, <code>tests/test_saga_properties.py</code> models all four isolated databases and verifies five formal invariants after <em>every</em> randomized step and at quiescence:</p>
-<pre>def assert_step_invariants(self) -&gt; None:
-    assert self.available_qty &gt;= 0
-    assert self.reserved_qty &gt;= 0
-    confirmed_qty = sum(r["qty"] for r in self.reservations.values() if r["status"] == "CONFIRMED")
-    held_qty = sum(r["qty"] for r in self.reservations.values() if r["status"] == "HELD")
-    assert held_qty == self.reserved_qty
-    assert self.available_qty + self.reserved_qty + confirmed_qty == self.initial_stock
-    for saga_id, inserts in self.charge_inserts_per_saga.items():
-        assert inserts &lt;= 1, f"Double charge detected for {{saga_id}}"</pre>
-<p>Additionally, Table A1 documents the complete HTTP surface exposed across the four microservices and observability stack:</p>
+<div class="tbl-cap span-all">TABLE X. MANDATORY CE-439 REQUIREMENTS COMPLIANCE</div>
 <table class="span-all">
-  <thead><tr><th style="width:20%">Service &amp; Port</th><th style="width:32%">Endpoint</th><th style="width:48%">Purpose &amp; Fault/Idempotency Semantics</th></tr></thead>
+  <thead><tr><th style="width:6%">#</th><th style="width:42%">Mandatory requirement</th><th style="width:52%">Repository artifact and observed evidence</th></tr></thead>
   <tbody>
-    <tr><td><code>orchestrator</code> (:8000)</td><td><code>GET /</code>, <code>POST /checkout</code></td><td>Web Console UI; idempotent Saga start + outbox execution</td></tr>
-    <tr><td><code>orchestrator</code> (:8000)</td><td><code>POST /choreography/checkout</code></td><td>Event-driven Choreography comparison endpoint</td></tr>
-    <tr><td><code>orchestrator</code> (:8000)</td><td><code>GET /sagas/{{id}}/log</code></td><td>Immutable <code>saga_log</code> audit trail per checkout</td></tr>
-    <tr><td><code>inventory</code> (:8001)</td><td><code>POST /reserve</code>, <code>/confirm</code>, <code>/release</code></td><td>Idempotent semantic-lock transitions (<code>HELD</code>/<code>CONFIRMED</code>/<code>RELEASED</code>)</td></tr>
-    <tr><td><code>payment</code> (:8002)</td><td><code>POST /charge</code>, <code>/refund</code>, <code>GET /payments/by-saga/{{id}}</code></td><td>Idempotent billing + 3% ambiguous timeout simulation &amp; reconciliation</td></tr>
-    <tr><td><code>shipping</code> (:8003)</td><td><code>POST /schedule</code>, <code>/cancel</code></td><td>Idempotent fulfillment &amp; compensation handler</td></tr>
+    <tr><td>1</td><td>&ge; 5 nodes across &ge; 2 AZs with 80-150 ms tc netem RTT</td><td>10 containers across az1_net and az2_net; 107-118 ms steady RTT (scripts/netem.py)</td></tr>
+    <tr><td>2</td><td>Written failure model with +/-500 ms clock skew</td><td>Section II-A and docs/00-design-and-sizing.md</td></tr>
+    <tr><td>3</td><td>SLOs (p50, p99, p99.9, throughput, availability) &amp; error budget</td><td>Section II-B (99.9% SLO = 43.2 min/month error budget)</td></tr>
+    <tr><td>4</td><td>Little's Law / M/M/c sizing and measured gap explanation</td><td>Section V (100-700 in-flight estimate vs. 11.31-13.66 req/s single-host)</td></tr>
+    <tr><td>5</td><td>Correctness proof (&ge; 10,000 property-based cases)</td><td>tests/test_saga_properties.py (10,120 passing cases, 0 failures)</td></tr>
+    <tr><td>6</td><td>&ge; 6 fault types x &ge; 5 runs with percentiles and 95% CIs</td><td>scripts/run_campaign.py (45 runs, results/campaign_summary.csv)</td></tr>
+    <tr><td>7</td><td>Prometheus, JSON logs, OpenTelemetry trace (&ge; 3 services)</td><td>Jaeger trace 1ce4c8b0a300595a0be17a766fc0e1cc (34 spans, 4 services)</td></tr>
+    <tr><td>8</td><td>Cost ceiling &lt; USD 40, actual spend, cost per 1M requests</td><td>$0.00 actual spend (local + AWS t3.micro); $0.13-$1.02 / 1M equiv.</td></tr>
   </tbody>
 </table>
 
-<h2>Appendix D: Git Commit History &amp; Observed Verification Output</h2>
-<p>The project evolved incrementally across six structured engineering phases tracked in Git (<code>main</code> branch):</p>
-<pre>a963ffd Phase 1: 4 microservices and Postgres Docker setup
-4e6905d Phase 2: idempotency keys, semantic locks, outbox, and crash recovery
-076fd8e Phase 3: 2-AZ netem latency, Prometheus, JSON logs, and Jaeger tracing
-be89b04 Phase 4: 10,000+ case Hypothesis property-based correctness proof
-1b4afff Phase 5: Choreography mode, 6-fault campaign with 95% CIs, and viva commands
-70ad3d5 Phase 6: 1M scale proof, AWS setup, and final CE-439 report
-9023784 Free-tier AWS setup with auto-swap and Saga UI
-f682be2 Use docker compose service names across scripts for portable AWS deploys
-803c84c Use 127.0.0.1 and retry 504s in verify_phase2.py
-8161fec Fix UI button ID generator for plain HTTP on AWS EC2</pre>
-<p>Representative observed output from <code>python scripts/verify_phase2.py</code> and <code>python scripts/check_invariants.py</code> after the final code commit:</p>
-<pre>3) Testing 50x concurrent duplicate /checkout replay...
-   PASS: 50 concurrent replays -&gt; 1 saga (saga-c61c47361cc7), 1 payment
-5) Testing ambiguous payment timeout recovery (after charge &amp; before charge)...
-   PASS (timeout_after_charge): steps=['SAGA_STARTED', 'INVENTORY_HELD',
-     'PAYMENT_TIMEOUT_AMBIGUOUS', 'PAYMENT_RECONCILED_CHARGED',
-     'SHIPPING_SCHEDULED', 'SAGA_COMPLETED']
-6) Testing shipping failure compensation (refund + release)...
-   PASS: saga-3a113d542ab5 COMPENSATED, payment REFUNDED, stock restored=48314
-7) Testing mid-saga orchestrator crash recovery...
-   PASS: Crashed saga saga-4521e312d467 recovered to COMPLETED!
-INVARIANTS OK: 0 double charges, 0 oversells, 0 leaked locks, 0 stuck sagas.</pre>
-
-<h2>References</h2>
+<h2>REFERENCES</h2>
 <ol>
-  <li>H. Garcia-Molina and K. Salem, &ldquo;Sagas,&rdquo; in <em>Proc. ACM SIGMOD Int. Conf. Management of Data</em>, 1987, pp. 249&ndash;259.</li>
-  <li>C. Richardson, <em>Microservices Patterns: With Examples in Java</em>. Manning Publications, 2018 (Ch. 4: Managing Transactions with Sagas &amp; Transactional Outbox).</li>
-  <li>M. Kleppmann, <em>Designing Data-Intensive Applications</em>. O&rsquo;Reilly Media, 2017 (Ch. 7&ndash;9: Transactions, Consistency, and Consensus).</li>
-  <li>P. Helland, &ldquo;Idempotence Is Not a Medical Condition,&rdquo; <em>ACM Queue</em>, vol. 10, no. 4, pp. 30&ndash;39, 2012.</li>
-  <li>D. R. MacIver, Z. Hatfield-Dodds, et al., &ldquo;Hypothesis: A new approach to property-based testing,&rdquo; <em>Journal of Open Source Software</em>, vol. 4, no. 43, p. 1891, 2019.</li>
-  <li>OpenTelemetry Authors, &ldquo;OpenTelemetry Python &amp; W3C Trace Context Specification,&rdquo; Cloud Native Computing Foundation (CNCF), 2024.</li>
+  <li>H. Garcia-Molina and K. Salem, "Sagas," in Proc. ACM SIGMOD Int. Conf. Management of Data, 1987, pp. 249-259.</li>
+  <li>C. Richardson, Microservices Patterns: With Examples in Java. Manning Publications, 2018 (Ch. 4: Sagas and Transactional Outbox).</li>
+  <li>M. Kleppmann, Designing Data-Intensive Applications. O'Reilly Media, 2017 (Ch. 7-9: Transactions and Consensus).</li>
+  <li>P. Helland, "Idempotence Is Not a Medical Condition," ACM Queue, vol. 10, no. 4, pp. 30-39, 2012.</li>
+  <li>D. R. MacIver, Z. Hatfield-Dodds, et al., "Hypothesis: A new approach to property-based testing," JOSS, vol. 4, no. 43, p. 1891, 2019.</li>
+  <li>OpenTelemetry Authors, "OpenTelemetry Python &amp; W3C Trace Context Specification," CNCF, 2024.</li>
 </ol>
 
 </div>
