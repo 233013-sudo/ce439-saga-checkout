@@ -1,8 +1,11 @@
 # CE-439 Complex Engineering Problem (CEP) — Final Technical Report
 
 **Course:** CE-439 – Cloud and Distributed Computing (Fall 2025)  
+**Lecturer / Supervisor:** Engr. Muhammad Naveed Khurshid  
+**Due Date:** Friday, 26 December 2025  
+**Team Members:** Suleman Razzaq, Muzamil Rehman, Ali Husnain  
 **Topic 1:** Exactly-Once Saga Orchestration Across Unreliable Payment, Inventory, and Shipping Services  
-**Repository:** `saga-checkout-cep` (Python 3.12, FastAPI, PostgreSQL 16, Docker Compose, OpenTelemetry, Jaeger, Prometheus, Hypothesis)
+**Repository:** `https://github.com/233013-sudo/ce439-saga-checkout`
 
 ---
 
@@ -137,3 +140,14 @@ All scenarios ran **5 times** each (`scripts/run_campaign.py`), verified against
 2. **Legal & Regulatory Compliance (PCI-DSS / GDPR):** Storing only opaque `payment_id` tokens (no raw card numbers) minimizes PCI-DSS scope. Durable `saga_log` records provide an immutable financial audit trail while allowing TTL/anonymization of `user_id` fields for GDPR right-to-erasure compliance.
 3. **Environmental Sustainability:** Naive retry loops under packet loss cause retry storms that waste CPU and network energy. Exponential outbox backoff (`min(0.1 * 2^attempts, 2.0)`) and fast `idempotency_keys` short-circuiting curb wasted compute during 50× replay storms.
 4. **Cost Trade-Off:** Durable 4-DB Saga orchestration requires higher IOPS and latency than fire-and-forget choreography, increasing compute cost per million orders (`$1.02` vs `$0.52` on `t3.medium`), but prevents catastrophic financial chargeback and manual reconciliation costs.
+
+---
+
+## 11. Team Contributions & AI-Use Declaration
+
+- **Suleman Razzaq:** Saga Orchestrator (`services/orchestrator/main.py`), Transactional Outbox, Crash Recovery, Interactive Web Console (`ui.py`), AWS EC2 Free-Tier deployment (`scripts/aws_setup.sh`).
+- **Muzamil Rehman:** Inventory, Payment, and Shipping microservices, Semantic Locks, ACID Idempotency Keys (`services/common/idempotency.py`), 3% ambiguous payment timeout simulator.
+- **Ali Husnain:** 2-AZ Docker network & `tc netem` (`scripts/netem.py`), OpenTelemetry/Jaeger/Prometheus (`telemetry.py`), Hypothesis 10,120-case correctness suite (`tests/test_saga_properties.py`), 45-run fault campaign (`scripts/run_campaign.py`).
+
+### AI-Use Declaration
+An AI coding assistant (Antigravity / Google Gemini) was used as a pair-programming and documentation aid for FastAPI scaffolding, debugging WSL2/plain-HTTP browser compatibility issues, structuring the Hypothesis test harness, and formatting the IEEE report (`docs/CE439_CEP_IEEE_Report.pdf`). All architectural decisions, fault-injection experiments, and live AWS deployments were executed and verified directly by the team.
