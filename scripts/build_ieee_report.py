@@ -318,6 +318,9 @@ def build_html() -> str:
     font-size: 8.1pt;
     margin: 6px 0 10px 0;
     break-inside: avoid;
+    table-layout: fixed;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
   }}
   th, td {{
     border: 1px solid #94a3b8;
@@ -758,8 +761,8 @@ python scripts/verify_1m_scale.py</pre>
     for saga_id, inserts in self.charge_inserts_per_saga.items():
         assert inserts &lt;= 1, f"Double charge detected for {{saga_id}}"</pre>
 <p>Additionally, Table A1 documents the complete HTTP surface exposed across the four microservices and observability stack:</p>
-<table>
-  <thead><tr><th>Service &amp; Port</th><th>Endpoint</th><th>Purpose &amp; Fault/Idempotency Semantics</th></tr></thead>
+<table class="span-all">
+  <thead><tr><th style="width:20%">Service &amp; Port</th><th style="width:32%">Endpoint</th><th style="width:48%">Purpose &amp; Fault/Idempotency Semantics</th></tr></thead>
   <tbody>
     <tr><td><code>orchestrator</code> (:8000)</td><td><code>GET /</code>, <code>POST /checkout</code></td><td>Web Console UI; idempotent Saga start + outbox execution</td></tr>
     <tr><td><code>orchestrator</code> (:8000)</td><td><code>POST /choreography/checkout</code></td><td>Event-driven Choreography comparison endpoint</td></tr>
