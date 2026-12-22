@@ -8,7 +8,7 @@ from typing import Any
 import asyncpg
 import httpx
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from opentelemetry import trace
 from pydantic import BaseModel, Field
 
@@ -19,6 +19,7 @@ from services.common.telemetry import (
     inject_trace_context,
     setup_observability,
 )
+from services.orchestrator.ui import DASHBOARD_HTML
 
 INVENTORY_URL = os.environ["INVENTORY_URL"]
 PAYMENT_URL = os.environ["PAYMENT_URL"]
@@ -626,6 +627,47 @@ class CheckoutRequest(BaseModel):
     qty: int = Field(default=1, gt=0)
     amount: float = Field(default=499.99, gt=0)
     idempotency_key: str | None = None
+
+
+@app.get("/", response_class=HTMLResponse)
+async def dashboard_ui():
+    return HTMLResponse(content=DASHBOARD_HTML)
+
+
+@app.get("/api/stock/{sku}")
+async def proxy_stock(sku: str):
+    resp = await app.state.http.get(f"{INVENTORY_URL}/items/{sku}")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=resp.status_code, detail="Inventory lookup failed")
+    return resp.json()
+
+
+@app.get("/api/dashboard")
+async def dashboard_data():
+    async with app.state.pool.acquire() as conn:
+        counts = await conn.fetchrow(
+            """
+            SELECT
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE status = 'COMPLETED') AS completed,
+                COUNT(*) FILTER (WHERE status = 'COMPENSATED') AS compensated,
+                COUNT(*) FILTER (WHERE status = 'FAILED') AS failed,
+                COUNT(*) FILTER (WHERE status NOT IN ('COMPLETED', 'COMPENSATED', 'FAILED')) AS in_flight
+            FROM orders
+            """
+        )
+        recent = await conn.fetch(
+            """
+            SELECT saga_id, sku, qty, status, payment_id, shipment_id
+            FROM orders
+            ORDER BY created_at DESC
+            LIMIT 10
+            """
+        )
+    return {
+        "counts": dict(counts),
+        "recent": [dict(r) for r in recent],
+    }
 
 
 @app.get("/health")
