@@ -18,23 +18,26 @@ This guide deploys the exact same 10-container system onto **AWS EC2** for under
 
 ---
 
-## Step 2: Set a $10 AWS Billing Alarm (Safety Guard)
+## Step 2: Set a $1 AWS Budget Alarm (Protect Your Credits)
 1. Sign in to **AWS Console** → search **Billing and Cost Management** → **Budgets** → **Create budget**.
-2. Choose **Zero spend budget** or **Monthly cost budget = $10.00** with your email alert.
+2. Choose **Zero spend budget** (notifies you immediately if even **$0.01** is charged) OR **Monthly cost budget = $2.00** with your email alert.
 
 ---
 
-## Step 3: Launch an AWS EC2 Instance
+## Step 3: Launch a Free-Tier EC2 Instance ($0.00 / No Credits Cut)
 1. Open **EC2** → **Launch Instance**:
    - **Name:** `ce439-saga-cep`
-   - **AMI:** `Ubuntu Server 24.04 LTS` (64-bit x86)
-   - **Instance type:** `t3.medium` (2 vCPU, 4 GB RAM — **$0.0416/hr**, so 10 hours = **$0.42**!)
-     *(Optional multi-AZ setup: launch a 2nd `t3.small` in a second AZ `us-east-1b` if your examiner wants real multi-EC2 IPs, or run the 2-AZ simulated Docker topology on `t3.medium` + `tc netem`.)*
-   - **Key pair:** Create/select a `.pem` key pair and save it to your PC.
-   - **Storage:** `20 GB` `gp3`
-   - **Security Group (Firewall):**
+   - **AMI:** `Ubuntu Server 24.04 LTS` (64-bit x86, **Free tier eligible**)
+   - **Instance type:** Look specifically for the **`Free tier eligible`** badge:
+     - Pick **`t2.micro`** or **`t3.micro`** (1 GB RAM — **750 hours/month FREE** in AWS Free Tier; `scripts/aws_setup.sh` automatically creates a 2 GB swapfile so all 10 containers run without running out of memory).
+     - *(Do **not** pick `t3.medium` if you want $0 spend—`t3.medium` costs ~$0.0416/hr and cuts credits!)*
+   - **Key pair:** Create a new key pair (RSA, `.pem`), click **Create key pair**, and save it to your PC (e.g., `Downloads\ce439-key.pem`).
+   - **Network / Security Group (Firewall):**
      - Allow `SSH (22)` from **My IP**
-     - Allow `Custom TCP (8000, 9090, 16686)` from **My IP** *(for API, Prometheus, and Jaeger UI during your viva!)*
+     - Click **Add security group rule** → `Custom TCP`, Port **`8000`**, Source **`My IP`** *(for your live Saga Web Dashboard!)*
+     - *(Optional for Jaeger & Prometheus UIs)* Add `Custom TCP` Ports **`9090`** and **`16686`** from **My IP**.
+   - **Storage:** `20 GB` `gp3` (Free Tier includes up to **30 GB** EBS storage for $0!).
+   - **Important:** Do **not** enable Elastic IP, NAT Gateway, or RDS (those cut credits!). Keep the default **Auto-assign public IP: Enable**.
 
 ---
 
@@ -61,8 +64,11 @@ This guide deploys the exact same 10-container system onto **AWS EC2** for under
 ## Step 5: Stop/Terminate After Your Demo (Keep Spend < $3)
 - When finished testing or after your viva, go to **AWS EC2 Console → Instances → Instance State → Terminate (or Stop)** so you stop paying the $0.0416/hr charge!
 
-### Cost Summary & Cost per 1 Million Requests (Mandatory Requirement #8)
-- **Local Development & Testing Spend:** **$0.00**
-- **AWS EC2 (`t3.medium` @ $0.0416/hr for ~12 hrs + 20 GB EBS pro-rated):** **~$0.60 total** (under $40 ceiling by 98%!)
-- **Cost per 1 Million Requests:**
-  - At single-node measured Choreography throughput (`22.1 req/s`), 1,000,000 requests take $1{,}000{,}000 / 22.1 \approx 12.57\text{ hours}$ on `t3.medium` ($0.0416/hr) $\Rightarrow \mathbf{\$0.52\text{ per 1M requests}}$ (and ~$1.02 per 1M requests in durable Orchestration mode at `11.3 req/s` — or ~$0.25–$0.40 per 1M when horizontally scaled across stateless API workers with sharded SKUs).
+### Cost Summary & How to Guarantee $0.00 Spend
+- **Free Tier Rules (`$0.00`):**
+  - Use **`t2.micro` or `t3.micro` (`Free tier eligible`)** — 750 hours/month free during your first 12 months on AWS (or covered by your AWS Free Tier credit).
+  - Keep EBS disk `<= 30 GB` (`20 GB gp3` is free).
+  - **Stop or Terminate** the EC2 instance when you finish your demo/viva (`Instance State → Terminate`) so nothing runs idle after your Free Tier window.
+  - Never create NAT Gateways, Application Load Balancers, RDS, or unattached Elastic IPs (those cost money!).
+- **Cost per 1 Million Requests (Mandatory Requirement #8):**
+  - At single-node measured Choreography throughput (`22.1 req/s`), 1,000,000 requests take $1{,}000{,}000 / 22.1 \approx 12.57\text{ hours}$ ($\mathbf{\$0.00}$ on Free Tier, or $\mathbf{\$0.13}$ on pay-as-you-go `t3.micro` @ `$0.0104/hr`, or $\mathbf{\$0.52}$ on `t3.medium` @ `$0.0416/hr`).
