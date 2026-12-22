@@ -43,6 +43,7 @@ python3 scripts/netem.py apply 55 10 0
 
 echo "=== 4. Running live verification & invariant check ==="
 python3 scripts/verify_phase2.py
+python3 scripts/netem.py apply 55 10 0
 python3 scripts/check_invariants.py
 
 PUBLIC_IP=$(curl -s http://checkip.amazonaws.com || echo "<EC2-PUBLIC-IP>")

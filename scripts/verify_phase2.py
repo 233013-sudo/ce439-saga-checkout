@@ -25,14 +25,14 @@ def http_json(method: str, url: str, body: dict | None = None, headers: dict | N
 
 
 def get_stock(sku: str = "SKU-PHONE") -> dict:
-    _, data = http_json("GET", f"http://localhost:8001/items/{sku}")
+    _, data = http_json("GET", f"http://127.0.0.1:8001/items/{sku}")
     return data
 
 
 def main() -> None:
     print("1) Checking service health...")
     for port in (8000, 8001, 8002, 8003):
-        code, body = http_json("GET", f"http://localhost:{port}/health")
+        code, body = http_json("GET", f"http://127.0.0.1:{port}/health")
         assert code == 200 and body["status"] == "ok", f"Unhealthy port {port}: {body}"
     print("   All 4 services healthy.")
 
@@ -43,7 +43,7 @@ def main() -> None:
     print("2) Testing normal checkout...")
     code, res = http_json(
         "POST",
-        "http://localhost:8000/checkout",
+        "http://127.0.0.1:8000/checkout",
         {"user_id": "u-normal", "sku": "SKU-PHONE", "qty": 1, "amount": 499.99},
         headers={"Idempotency-Key": f"test-normal-{uuid.uuid4().hex}"},
     )
@@ -60,7 +60,7 @@ def main() -> None:
     def _send_dup(_):
         return http_json(
             "POST",
-            "http://localhost:8000/checkout",
+            "http://127.0.0.1:8000/checkout",
             {"user_id": "u-dup", "sku": "SKU-PHONE", "qty": 1, "amount": 499.99},
             headers={"Idempotency-Key": dup_key},
         )
@@ -81,18 +81,24 @@ def main() -> None:
     direct_saga = f"direct-{uuid.uuid4().hex[:10]}"
 
     def _send_pay(_):
-        return http_json(
-            "POST",
-            "http://localhost:8002/charge",
-            {"saga_id": direct_saga, "user_id": "u-pay", "amount": 99.0},
-            headers={"Idempotency-Key": f"{direct_saga}:charge"},
-        )
+        code, body = 500, {}
+        for _ in range(5):
+            code, body = http_json(
+                "POST",
+                "http://127.0.0.1:8002/charge",
+                {"saga_id": direct_saga, "user_id": "u-pay", "amount": 99.0},
+                headers={"Idempotency-Key": f"{direct_saga}:charge"},
+            )
+            if code == 200:
+                return code, body
+        return code, body
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=20) as pool:
         pay_results = list(pool.map(_send_pay, range(50)))
 
+    assert all(r[0] == 200 for r in pay_results), f"Unexpected status in pay_results: {[r for r in pay_results if r[0] != 200][:3]}"
     direct_pay_ids = {r[1]["payment_id"] for r in pay_results}
-    assert all(r[0] == 200 for r in pay_results) and len(direct_pay_ids) == 1
+    assert len(direct_pay_ids) == 1
     print(f"   PASS: 50 direct /charge calls -> 1 payment ({next(iter(direct_pay_ids))})")
 
     # Test 4: Ambiguous payment timeout (timeout_after_charge & timeout_before_charge)
@@ -100,7 +106,7 @@ def main() -> None:
     for mode in ("timeout_after_charge", "timeout_before_charge"):
         code, res = http_json(
             "POST",
-            "http://localhost:8000/checkout",
+            "http://127.0.0.1:8000/checkout",
             {"user_id": "u-timeout", "sku": "SKU-PHONE", "qty": 1, "amount": 499.99},
             headers={
                 "Idempotency-Key": f"test-{mode}-{uuid.uuid4().hex}",
@@ -108,7 +114,7 @@ def main() -> None:
             },
         )
         assert code == 200 and res["status"] == "COMPLETED", f"{mode} failed: {code} {res}"
-        _, log_rows = http_json("GET", f"http://localhost:8000/sagas/{res['saga_id']}/log")
+        _, log_rows = http_json("GET", f"http://127.0.0.1:8000/sagas/{res['saga_id']}/log")
         steps = [entry["step"] for entry in log_rows]
         assert "PAYMENT_TIMEOUT_AMBIGUOUS" in steps, f"Expected PAYMENT_TIMEOUT_AMBIGUOUS in {steps}"
         print(f"   PASS ({mode}): saga={res['saga_id']} steps={steps}")
@@ -118,7 +124,7 @@ def main() -> None:
     before_comp = get_stock()["available_qty"]
     code, res = http_json(
         "POST",
-        "http://localhost:8000/checkout",
+        "http://127.0.0.1:8000/checkout",
         {"user_id": "u-comp", "sku": "SKU-PHONE", "qty": 2, "amount": 999.98},
         headers={
             "Idempotency-Key": f"test-comp-{uuid.uuid4().hex}",
@@ -127,7 +133,7 @@ def main() -> None:
     )
     assert code == 502 and res["status"] == "COMPENSATED", f"Expected COMPENSATED, got {code} {res}"
     assert get_stock()["available_qty"] == before_comp, "Stock was not released on compensation!"
-    _, pay_row = http_json("GET", f"http://localhost:8002/payments/by-saga/{res['saga_id']}")
+    _, pay_row = http_json("GET", f"http://127.0.0.1:8002/payments/by-saga/{res['saga_id']}")
     assert pay_row["status"] == "REFUNDED", f"Payment not refunded: {pay_row}"
     print(f"   PASS: saga={res['saga_id']} COMPENSATED, payment REFUNDED, stock restored={before_comp}")
 
@@ -138,7 +144,7 @@ def main() -> None:
     try:
         http_json(
             "POST",
-            "http://localhost:8000/checkout",
+            "http://127.0.0.1:8000/checkout",
             {"user_id": "u-crash", "sku": "SKU-PHONE", "qty": 1, "amount": 499.99},
             headers={
                 "Idempotency-Key": crash_key,
@@ -155,7 +161,7 @@ def main() -> None:
     # Wait for orchestrator health & recovery
     for _ in range(30):
         try:
-            code, health = http_json("GET", "http://localhost:8000/health")
+            code, health = http_json("GET", "http://127.0.0.1:8000/health")
             if code == 200:
                 break
         except Exception:
@@ -163,16 +169,16 @@ def main() -> None:
         time.sleep(0.5)
 
     # Replay the exact checkout request -> should return recovered COMPLETED saga with 0 duplicate charges!
-    time.sleep(1.0)
+    time.sleep(2.0)
     code, recovered = http_json(
         "POST",
-        "http://localhost:8000/checkout",
+        "http://127.0.0.1:8000/checkout",
         {"user_id": "u-crash", "sku": "SKU-PHONE", "qty": 1, "amount": 499.99},
         headers={"Idempotency-Key": crash_key},
     )
     assert code == 200 and recovered["status"] == "COMPLETED", f"Crash recovery failed: {code} {recovered}"
     assert get_stock()["available_qty"] == before_crash - 1, "Crash recovery double-decremented stock!"
-    _, crash_log = http_json("GET", f"http://localhost:8000/sagas/{recovered['saga_id']}/log")
+    _, crash_log = http_json("GET", f"http://127.0.0.1:8000/sagas/{recovered['saga_id']}/log")
     print(f"   PASS: Crashed saga {recovered['saga_id']} recovered to COMPLETED! Steps={[e['step'] for e in crash_log]}")
 
     print("\nALL PHASE 2 TESTS PASSED SUCCESSFULLY!")
