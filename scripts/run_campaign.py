@@ -179,13 +179,13 @@ def run_live_crash_recovery(n_inflight: int = 15) -> dict:
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=n_inflight)
     futures = [pool.submit(_send, k) for k in keys]
     time.sleep(0.18)  # Kill orchestrator right while sagas are crossing AZ-2!
-    subprocess.run(["docker", "kill", "saga-checkout-cep-orchestrator-1"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["docker", "compose", "kill", "orchestrator"], check=True, stdout=subprocess.DEVNULL)
     for f in futures:
         f.result()
     pool.shutdown()
 
     time.sleep(0.6)
-    subprocess.run(["docker", "start", "saga-checkout-cep-orchestrator-1"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["docker", "compose", "start", "orchestrator"], check=True, stdout=subprocess.DEVNULL)
     wait_orchestrator_healthy()
     subprocess.run(["python", "scripts/netem.py", "apply", "55", "10"], check=True, stdout=subprocess.DEVNULL)
     time.sleep(1.0)  # Give startup crash recovery loop a moment to finish in-flight outbox rows

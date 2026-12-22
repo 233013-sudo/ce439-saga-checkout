@@ -113,7 +113,7 @@ def run_1m_state_machine() -> dict:
 
 def psql_orders(sql: str) -> str:
     return subprocess.check_output(
-        ["docker", "exec", "saga-checkout-cep-orders-db-1", "psql", "-U", "app", "-d", "orders_db", "-t", "-A", "-c", sql],
+        ["docker", "compose", "exec", "-T", "orders-db", "psql", "-U", "app", "-d", "orders_db", "-t", "-A", "-c", sql],
         text=True,
     ).strip()
 

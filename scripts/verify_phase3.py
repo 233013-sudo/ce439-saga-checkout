@@ -66,7 +66,7 @@ def main() -> None:
 
     print("5) Checking structured JSON logs on orchestrator...")
     logs = subprocess.check_output(
-        ["docker", "logs", "saga-checkout-cep-orchestrator-1", "--tail", "15"],
+        ["docker", "compose", "logs", "orchestrator", "--tail", "15"],
         text=True,
         stderr=subprocess.STDOUT,
     )

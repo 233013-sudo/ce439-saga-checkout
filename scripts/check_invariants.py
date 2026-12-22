@@ -4,11 +4,13 @@ import json
 import subprocess
 
 
-def psql(db_container: str, db_name: str, sql: str) -> str:
+def psql(db_service: str, db_name: str, sql: str) -> str:
     cmd = [
         "docker",
+        "compose",
         "exec",
-        db_container,
+        "-T",
+        db_service,
         "psql",
         "-U",
         "app",
@@ -25,49 +27,49 @@ def psql(db_container: str, db_name: str, sql: str) -> str:
 def check_all() -> dict:
     double_charges = int(
         psql(
-            "saga-checkout-cep-payments-db-1",
+            "payments-db",
             "payments_db",
             "SELECT COUNT(*) FROM (SELECT saga_id FROM payments GROUP BY saga_id HAVING COUNT(*) > 1) t;",
         )
     )
     negative_stock = int(
         psql(
-            "saga-checkout-cep-inventory-db-1",
+            "inventory-db",
             "inventory_db",
             "SELECT COUNT(*) FROM items WHERE available_qty < 0 OR reserved_qty < 0;",
         )
     )
     leaked_locks = int(
         psql(
-            "saga-checkout-cep-inventory-db-1",
+            "inventory-db",
             "inventory_db",
             "SELECT COALESCE(SUM(reserved_qty), 0) FROM items;",
         )
     )
     stuck_orch_sagas = int(
         psql(
-            "saga-checkout-cep-orders-db-1",
+            "orders-db",
             "orders_db",
             "SELECT COUNT(*) FROM orders WHERE saga_id LIKE 'saga-%' AND status NOT IN ('COMPLETED','COMPENSATED','FAILED');",
         )
     )
     total_orders = int(
         psql(
-            "saga-checkout-cep-orders-db-1",
+            "orders-db",
             "orders_db",
             "SELECT COUNT(*) FROM orders;",
         )
     )
     total_charged = int(
         psql(
-            "saga-checkout-cep-payments-db-1",
+            "payments-db",
             "payments_db",
             "SELECT COUNT(*) FROM payments WHERE status = 'CHARGED';",
         )
     )
     total_refunded = int(
         psql(
-            "saga-checkout-cep-payments-db-1",
+            "payments-db",
             "payments_db",
             "SELECT COUNT(*) FROM payments WHERE status = 'REFUNDED';",
         )
