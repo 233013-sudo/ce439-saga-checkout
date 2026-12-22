@@ -110,6 +110,12 @@ const out = document.getElementById("output");
 function show(obj) {
   out.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
 }
+function makeId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return window.crypto.randomUUID();
+  }
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
 
 async function refreshAll() {
   try {
@@ -145,86 +151,102 @@ async function refreshAll() {
 }
 
 async function runCheckout(mode) {
-  const url = mode === "choreography" ? "/choreography/checkout" : "/checkout";
-  show(`Sending ${mode} checkout...`);
-  const t0 = performance.now();
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Idempotency-Key": "ui-" + crypto.randomUUID() },
-    body: JSON.stringify({ user_id: "ui-user", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
-  });
-  const data = await r.json();
-  data.latency_ms = Math.round(performance.now() - t0);
-  show(data);
-  refreshAll();
+  try {
+    const url = mode === "choreography" ? "/choreography/checkout" : "/checkout";
+    show(`Sending ${mode} checkout...`);
+    const t0 = performance.now();
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": "ui-" + makeId() },
+      body: JSON.stringify({ user_id: "ui-user", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
+    });
+    const data = await r.json();
+    data.latency_ms = Math.round(performance.now() - t0);
+    show(data);
+    refreshAll();
+  } catch (e) {
+    show("Error: " + e);
+  }
 }
 
 async function runDup50() {
-  const key = "ui-dup50-" + crypto.randomUUID();
-  show(`Firing 50 concurrent duplicate POST /checkout requests with Idempotency-Key: ${key}...`);
-  const t0 = performance.now();
-  const results = await Promise.all(
-    Array.from({ length: 50 }, () =>
-      fetch("/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
-        body: JSON.stringify({ user_id: "ui-dup50", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
-      }).then(r => r.json())
-    )
-  );
-  const uniqueSagas = [...new Set(results.map(x => x.saga_id))];
-  const uniquePays = [...new Set(results.map(x => x.payment_id))];
-  show({
-    test: "50x Concurrent Duplicate Replay",
-    total_requests_sent: results.length,
-    unique_saga_ids_created: uniqueSagas,
-    unique_payment_ids_charged: uniquePays,
-    replayed_responses: results.filter(x => x.idempotent_replay).length,
-    elapsed_ms: Math.round(performance.now() - t0),
-    verdict: uniqueSagas.length === 1 && uniquePays.length === 1 ? "PASS: Exactly-once guaranteed!" : "FAIL"
-  });
-  refreshAll();
+  try {
+    const key = "ui-dup50-" + makeId();
+    show(`Firing 50 concurrent duplicate POST /checkout requests with Idempotency-Key: ${key}...`);
+    const t0 = performance.now();
+    const results = await Promise.all(
+      Array.from({ length: 50 }, () =>
+        fetch("/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+          body: JSON.stringify({ user_id: "ui-dup50", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
+        }).then(r => r.json())
+      )
+    );
+    const uniqueSagas = [...new Set(results.map(x => x.saga_id))];
+    const uniquePays = [...new Set(results.map(x => x.payment_id))];
+    show({
+      test: "50x Concurrent Duplicate Replay",
+      total_requests_sent: results.length,
+      unique_saga_ids_created: uniqueSagas,
+      unique_payment_ids_charged: uniquePays,
+      replayed_responses: results.filter(x => x.idempotent_replay).length,
+      elapsed_ms: Math.round(performance.now() - t0),
+      verdict: uniqueSagas.length === 1 && uniquePays.length === 1 ? "PASS: Exactly-once guaranteed!" : "FAIL"
+    });
+    refreshAll();
+  } catch (e) {
+    show("Error: " + e);
+  }
 }
 
 async function runTimeoutFault() {
-  show("Injecting X-Force-Payment-Fault: timeout_after_charge...");
-  const r = await fetch("/checkout", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Idempotency-Key": "ui-to-" + crypto.randomUUID(),
-      "X-Force-Payment-Fault": "timeout_after_charge"
-    },
-    body: JSON.stringify({ user_id: "ui-timeout", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
-  });
-  const data = await r.json();
-  const log = await fetch(`/sagas/${data.saga_id}/log`).then(x => x.json());
-  show({
-    outcome: data,
-    durable_saga_log_steps: log.map(x => `${x.step} -> ${x.status}`)
-  });
-  refreshAll();
+  try {
+    show("Injecting X-Force-Payment-Fault: timeout_after_charge...");
+    const r = await fetch("/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "ui-to-" + makeId(),
+        "X-Force-Payment-Fault": "timeout_after_charge"
+      },
+      body: JSON.stringify({ user_id: "ui-timeout", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
+    });
+    const data = await r.json();
+    const log = await fetch(`/sagas/${data.saga_id}/log`).then(x => x.json());
+    show({
+      outcome: data,
+      durable_saga_log_steps: log.map(x => `${x.step} -> ${x.status}`)
+    });
+    refreshAll();
+  } catch (e) {
+    show("Error: " + e);
+  }
 }
 
 async function runShippingFail() {
-  show("Injecting X-Force-Shipping-Fault: fail (expect full refund + stock release)...");
-  const r = await fetch("/checkout", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Idempotency-Key": "ui-shipfail-" + crypto.randomUUID(),
-      "X-Force-Shipping-Fault": "fail"
-    },
-    body: JSON.stringify({ user_id: "ui-comp", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
-  });
-  const data = await r.json();
-  const log = await fetch(`/sagas/${data.saga_id}/log`).then(x => x.json());
-  show({
-    http_status: r.status,
-    outcome: data,
-    durable_saga_log_steps: log.map(x => `${x.step} -> ${x.status}`)
-  });
-  refreshAll();
+  try {
+    show("Injecting X-Force-Shipping-Fault: fail (expect full refund + stock release)...");
+    const r = await fetch("/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "ui-shipfail-" + makeId(),
+        "X-Force-Shipping-Fault": "fail"
+      },
+      body: JSON.stringify({ user_id: "ui-comp", sku: "SKU-PHONE", qty: 1, amount: 499.99 })
+    });
+    const data = await r.json();
+    const log = await fetch(`/sagas/${data.saga_id}/log`).then(x => x.json());
+    show({
+      http_status: r.status,
+      outcome: data,
+      durable_saga_log_steps: log.map(x => `${x.step} -> ${x.status}`)
+    });
+    refreshAll();
+  } catch (e) {
+    show("Error: " + e);
+  }
 }
 
 refreshAll();
